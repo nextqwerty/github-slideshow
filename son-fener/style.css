@@ -111,3 +111,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .bag{display:block;width:100%;margin-top:4px;text-decoration:none;background:var(--koyu);color:var(--b);border-radius:7px;padding:2px;font:800 13px/1.05 var(--baslik)}.bagli{font-size:14px;line-height:1.2;margin-bottom:7px;padding:4px 10px;border-radius:10px;border:2px solid var(--b);color:var(--kagit)}.bagli b{color:var(--b);font-family:var(--baslik)}
 #kombo b.uzun{position:relative;top:17vh;-webkit-text-stroke-width:6px;font-size:19px;animation-duration:2.6s;padding:0 16px}#duyuru b{padding:0 10px;max-width:100%}
 .alt2{margin:7px 0 0}
+/* Toprak güçleri, gece, altı kule */
+.guc.iki{grid-template-columns:1fr 1fr}.guc.iki .r{width:112px;height:112px;overflow:hidden;border-radius:18px}.guc.iki .r img{width:100%;height:100%}.secim p{color:#fff;text-align:center;font-weight:700;text-shadow:0 2px 0 var(--koyu)}
+#gelecek .gece{display:flex;gap:3px;align-items:center;color:#ffe9a0}#gelecek svg{width:16px;height:16px}
+.gecenot{display:flex;gap:10px;align-items:center;background:#26305e;color:#e8edff;border-radius:12px;padding:9px 12px;font-weight:700;line-height:1.25;margin-bottom:10px}.gecenot svg{width:34px;height:34px;flex:none}
+.kartlar.alti{grid-template-columns:repeat(3,minmax(0,1fr))}.alti .kart b{font-size:13.500px;letter-spacing:-.02em}.alti .kart .f{font-size:16px;gap:3px}.alti .kart .f svg{width:16px;height:16px}.alti .kart{grid-template-columns:42px minmax(0,1fr);column-gap:5px;text-align:left;justify-items:start;padding:6px 5px 7px}.alti .kart .cer{grid-row:1/3;width:42px}.alti .kart .f{margin:0;padding:0}.alti .bag{grid-column:1/-1;text-align:center}
+.rozet.kor{background:#26305e;color:#cfd8ff}
+@media(max-width:380px){.alti .kart{grid-template-columns:34px minmax(0,1fr)}.alti .kart .cer{width:34px}.alti .kart b{font-size:13px}}

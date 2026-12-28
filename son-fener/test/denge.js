@@ -13,6 +13,7 @@ function play(li, bot, up, seed) {
   let n = 0; const hp = E.at(li, len * 0.55); if (bot.hero) E.moveHero(g, hp.x, hp.y);
   while (!g.over && g.t < 1800) {
     if (g.offer) { assert(g.offer.length && new Set(g.offer).size === g.offer.length); E.pick(g, seed % 3); }
+    if (g.hsel?.length) E.learn(g, seed % 2);
     if (g.gate) E.choose(g, bot.early || !bot.hero ? 0 : seed % 2);
     if (bot.order) {
       const free = cover.filter(i => !g.towers[i]), built = g.towers.filter(Boolean).length;
@@ -33,11 +34,12 @@ const bots = {
   acemi: { order: ['okcu', 'top', 'kisla', 'buz'], max: 8, branch: 0 },
   iyi: { order: ['okcu', 'top', 'buz', 'buyu', 'kisla'], max: 5, branch: 0, hero: 1, skills: 1 },
   iyi2: { order: ['okcu', 'buyu', 'kisla', 'top'], max: 6, branch: 1, hero: 1, skills: 1 },
+  isikli: { order: ['okcu', 'fener', 'kisla', 'top', 'buyu', 'buz'], max: 6, branch: 1, hero: 1, skills: 1, zone: 1 },
   hatli: { order: ['okcu', 'kisla', 'top', 'buz', 'buyu'], max: 6, branch: 0, hero: 1, skills: 1, zone: 1 },
   atak: { order: ['okcu', 'top', 'buz', 'buyu'], max: 5, branch: 1, hero: 1, skills: 1, early: 1 }
 };
 const seeds = [1, 2, 3, 4, 5, 6], sum = (li, b, up) => { const r = seeds.map(s => play(li, b, up, s)), w = r.filter(g => g.over === 'win'); return `${w.length}/6 kazandı ★${(w.reduce((a, g) => a + g.stars, 0) / (w.length || 1)).toFixed(1)} ${(r.reduce((a, g) => a + g.t, 0) / 360).toFixed(1)}dk ${(r.reduce((a, g) => a + g.towers.filter(Boolean).reduce((a, t, _, l) => a + (t.lvl + 1) / l.length, 0), 0) / 6).toFixed(1)}r`; };
-const only = process.argv[2]?.split(','); for (const b in bots) if (!only || only.includes(b)) console.log(b.padEnd(15), D.levels.map((L, i) => sum(i, bots[b]).padEnd(24)).join('| '), '| güçlü:', sum(2, bots[b], { celik: 2, hazine: 1, talim: 1 }));
+const only = process.argv[2]?.split(','), son = D.levels.length - 1; for (const b in bots) if (!only || only.includes(b)) console.log(b.padEnd(15), D.levels.map((L, i) => sum(i, bots[b]).padEnd(24)).join('| '), '| güçlü:', sum(son, bots[b], { celik: 3, hazine: 2, talim: 2 }));
 const g = E.create(0); E.build(g, 1, 'okcu'); E.build(g, 3, 'kisla'); E.callWave(g); for (let i = 0; i < 300; i++) E.step(g, 1 / 30);
 const c = JSON.parse(JSON.stringify(g)); for (let i = 0; i < 300; i++) { E.step(g, 1 / 30); E.step(c, 1 / 30); }
 assert.strictEqual(JSON.stringify(c), JSON.stringify(g)); console.log('kayıt/yükleme aynı');

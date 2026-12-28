@@ -14,7 +14,10 @@ const DATA = {
     bolunen: { name: 'Bölünen',          hp: 120,  speed: 28, gold: 8,   leak: 2,  armor: 0, dps: 11, r: 12, guc: 'Ölünce iki hızlı yavruya bölünür.', care: 'Alan hasarı veren kuleler yavruları birlikte ezer.' },
     yavru:   { name: 'Yavru',            hp: 40,   speed: 58, gold: 3,   leak: 1,  armor: 0, dps: 5,  r: 7 },
     dev:     { name: 'Mezar devi',       hp: 520,  speed: 21, gold: 40,  leak: 4,  armor: 4, dps: 24, r: 15, yar: [6, 2, 40], guc: 'Çok dayanıklı. Bir süre tutulursa yeri sarsıp askerleri yarar.', care: 'Buzla yavaşlat, bütün kulelerin üstüne yüklensin.' },
-    boss:    { name: 'Kara Muhafız',     hp: 2600, speed: 16, gold: 120, leak: 20, armor: 5, dps: 40, r: 20, yar: [5, 3.5, 90], guc: 'Askerler onu uzun süre tutamaz, yeri sarsıp yürür.', care: 'Her hatta güçlü kule bulunsun, Buz ve Meteoru ona sakla.' }
+    kizak:   { name: 'Kızakçı',          hp: 60,   speed: 46, gold: 8,   leak: 1,  armor: 0, dps: 8,  r: 9,  kay: 2.6, guc: 'Buzlu yolda hızla kayar, soğuk onu yavaşlatmaz.', care: 'Buzun bittiği yerde kışlayla karşıla.' },
+    buzlu:   { name: 'Buz zırhlı',       hp: 150,  speed: 25, gold: 15,  leak: 2,  armor: 3, dps: 14, r: 11, ice: true, guc: 'Buz zırhı hasarın yarısından fazlasını keser.', care: 'Ateş zırhını eritir. Alevli ok, Alev kulesi ya da Meteor kullan.' },
+    kaptan:  { name: 'Donmuş Kaptan',    hp: 3300, speed: 16, gold: 150, leak: 20, armor: 5, dps: 42, r: 20, boss: true, yar: [5, 3.5, 90], dondur: [8, 3.5, 150], guc: 'Yakınındaki iki kuleyi buza hapseder.', care: 'Kuleleri yola yay, hepsi birden donmasın.' },
+    boss:    { name: 'Kara Muhafız',     hp: 2600, speed: 16, gold: 120, leak: 20, armor: 5, dps: 40, r: 20, boss: true, yar: [5, 3.5, 90], guc: 'Askerler onu uzun süre tutamaz, yeri sarsıp yürür.', care: 'Her hatta güçlü kule bulunsun, Buz ve Meteoru ona sakla.' }
   },
 
   // levels: ilk iki rütbe. branches: Usta rütbesindeki iki yol
@@ -48,7 +51,13 @@ const DATA = {
         { cost: 90,  dmg: 50, rate: 1.2, range: 104 }],
       branches: [
         { name: 'Zincir yıldırım', info: 'Üç düşmana birden sıçrar', cost: 170, dmg: 58, rate: 1.15, range: 114, chain: 2 },
-        { name: 'Güneş ışını', info: 'Tek hedefe yıkıcı darbe', cost: 170, dmg: 155, rate: 1.7, range: 124 }] }
+        { name: 'Güneş ışını', info: 'Tek hedefe yıkıcı darbe', cost: 170, dmg: 155, rate: 1.7, range: 124 }] },
+    fener: { name: 'Işık', info: 'Işını aynı düşmanda güçlenir', pierce: true, need: 2, levels: [
+        { cost: 110, dmg: 3.4, rate: 0.25, range: 92, ramp: 3 },
+        { cost: 95,  dmg: 6, rate: 0.25, range: 98, ramp: 3 }],
+      branches: [
+        { name: 'Gün doğumu', info: 'Yanındaki kuleler %20 güçlenir', cost: 165, dmg: 9.5, rate: 0.25, range: 108, ramp: 3 },
+        { name: 'Ak alev', info: 'Işın çok güçlenir ve yakar', cost: 165, dmg: 8.5, rate: 0.25, range: 104, ramp: 5, burn: 18 }] }
   },
 
   // Rütbeler: ilk ikisi levels, üçüncüsü branches. Son ikisi seçilen yolu çarpanlarla büyütür
@@ -65,10 +74,21 @@ const DATA = {
   zones: {
     on:   { name: 'Ön hat', job: 'Karşıla ve yavaşlat', info: 'Burada %40 daha dayanıklı', iyi: ['kisla', 'buz'], color: '#e8553f' },
     orta: { name: 'Orta hat', job: 'Kalabalığı ez', info: 'Burada +%30 hasar', iyi: ['top', 'okcu'], color: '#ffb52e' },
-    arka: { name: 'Arka hat', job: 'Kalanı bitir', info: 'Burada +%30 hasar', iyi: ['buyu', 'okcu'], color: '#4da3ff' }
+    arka: { name: 'Arka hat', job: 'Kalanı bitir', info: 'Burada +%30 hasar', iyi: ['buyu', 'okcu', 'fener'], color: '#4da3ff' }
   },
 
-  hero: { name: 'Toprak', hp: 150, dmg: 11, rate: 0.62, speed: 105, reach: 30, aggro: 125, regen: 4, revive: 11, xp: [10, 26, 50, 85, 130] },
+  hero: { name: 'Toprak', hp: 150, dmg: 11, rate: 0.62, speed: 105, reach: 30, aggro: 125, regen: 4, revive: 11, xp: [10, 26, 50, 85, 130],
+    pairs: [['alev', 'durus'], ['sarsinti', 'cellat'], ['firtina', 'sancak']] }, // 2, 4 ve 6. seviyede ikisinden biri
+  powers: {
+    alev:     { name: 'Ateşli kılıç',   info: 'Vurduğu düşman tutuşur', icon: 'meteor' },
+    durus:    { name: 'Kalkan duruşu',  info: 'Canı %60 artar, dört düşmanı birden tutar', icon: 'kisla' },
+    sarsinti: { name: 'Yer sarsan',     info: 'Her üçüncü vuruş geniş alanı sersemletir', icon: 'top' },
+    cellat:   { name: 'Son darbe',      info: 'Yaralı düşmana iki kattan fazla vurur', icon: 'yildiz' },
+    firtina:  { name: 'Ateş kasırgası', info: 'Kasırga yakar ve iki kat çabuk dolar', icon: 'kasirga' },
+    sancak:   { name: 'Sancaktar',      info: 'Yakınındaki kule ve askerler %25 güçlenir', icon: 'can' }
+  },
+  nightEvery: 3, // her üçüncü dalga gece gelir
+  light: { fener: 175, kule: 130, hero: 85, buyu: 60, alev: 60, kor: 0.72 }, // aydınlatma yarıçapları, kor: karanlıktaki kulenin menzili
   soldier: { respawn: 8, regen: 6, aggro: 82, speed: 58 },
   skills: {
     kasirga: { name: 'Kasırga', cd: 16, mul: 3.6, radius: 62 },
@@ -110,6 +130,11 @@ const DATA = {
     'buz+top':    { name: 'Buz patlaması', info: 'Gülle yavaşlamış düşmana %60 fazla vurur', color: '#58cfff' },
     'kisla+okcu': { name: 'Omuz omuza', info: 'Okçu %25 daha hızlı atar', color: '#9be86a' },
     'kisla+top':  { name: 'Barut fıçısı', info: 'Düşen asker patlar, çevresini yakar', color: '#ff9a3a' },
+    'buyu+fener': { name: 'Gün büyüsü', info: 'Büyücü %25 daha hızlı vurur', color: '#ffc6f0' },
+    'buz+fener':  { name: 'Buz prizması', info: 'Işın ikinci bir düşmana da bölünür', color: '#c4f4ff' },
+    'fener+kisla': { name: 'Işıklı zırh', info: 'Askerler dört kat hızlı iyileşir', color: '#fff0a0' },
+    'fener+okcu': { name: 'Işık oku', info: 'Oklar %25 fazla vurur', color: '#fff3c0' },
+    'fener+top':  { name: 'Güneş güllesi', info: 'Gülle düşmanı tutuşturur', color: '#ffb84a' },
     'okcu+top':   { name: 'Ateş oku', info: 'Oklar düşmanı tutuşturur', color: '#ff7a2a' }
   },
 
@@ -136,7 +161,7 @@ const DATA = {
   // Dalga: [düşman, adet, aralık(sn), gecikme(sn), yolun neresinden çıkar (0-1, boşsa baştan)]
   levels: [
     { id: 'kulkoy', name: 'Külköy', ground: '#7fae4e', ground2: '#6b9a45', road: '#dcb57f', edge: '#a98455',
-      gold: 180, lives: 15, hpMul: 1.75, grow: 0.42,
+      gold: 180, lives: 15, hpMul: 1.95, grow: 0.47,
       path: [[60,-40],[60,90],[340,90],[340,210],[60,210],[60,330],[340,330],[340,450],[200,450],[200,580]],
       spots: [[120,150,'on'],[200,150,'on'],[280,150,'on'],[120,270,'orta'],[200,270,'orta'],[280,270,'orta'],[150,390,'arka'],[250,390,'arka'],[130,510,'arka'],[270,510,'arka']],
       waves: [
@@ -155,7 +180,7 @@ const DATA = {
       outro: [['zuhre','Bak! Işığı görenler geri dönüyor. Külköy yeniden köy oldu.'],
               ['toprak','İskeletlerin zırhında eski kalenin mührü var. Bu mührü tanıyorum…']] },
     { id: 'orman', name: 'Fısıltı Ormanı', ground: '#4f9a72', ground2: '#3f8564', road: '#c9a583', edge: '#8c6a52',
-      gold: 200, lives: 15, hpMul: 2.3, grow: 0.32,
+      gold: 200, lives: 15, hpMul: 2.35, grow: 0.36,
       path: [[200,-40],[200,70],[60,70],[60,190],[340,190],[340,310],[60,310],[60,430],[340,430],[340,540],[200,540],[200,590]],
       spots: [[125,130,'on'],[205,130,'on'],[285,130,'on'],[120,250,'orta'],[200,250,'orta'],[280,250,'orta'],[150,370,'orta'],[250,370,'orta'],[130,485,'arka'],[210,485,'arka'],[290,485,'arka']],
       waves: [
@@ -176,7 +201,7 @@ const DATA = {
       outro: [['toprak','Ormanda bir kamp buldum. Karan’ın kılıcı orada, ama mezarı yok.'],
               ['zuhre','Demek ki ölmedi. Işık adına… Ona ne oldu?']] },
     { id: 'kopru', name: 'Kırık Köprü', ground: '#c79a62', ground2: '#b38652', road: '#ecd6a6', edge: '#96704a',
-      gold: 250, lives: 15, hpMul: 2.1, grow: 0.44,
+      gold: 250, lives: 15, hpMul: 2.1, grow: 0.41,
       river: 280, path: [[60,-40],[60,450],[200,450],[200,80],[340,80],[340,540],[200,540],[200,590]],
       spots: [[130,120,'on'],[130,200,'on'],[130,360,'on'],[270,140,'orta'],[270,215,'orta'],[270,350,'orta'],[270,425,'orta'],[130,510,'arka'],[270,485,'arka'],[298,594,'arka']],
       waves: [
@@ -199,10 +224,35 @@ const DATA = {
               ['toprak','O zaman ilk biz geçeriz. Son dalgaya altın sakla, komutan.']],
       outro: [['muhafiz','Karanlığı ben getirmedim… Karan, feneri kendi elleriyle söndürdü. Sizi korumak için.'],
               ['toprak','Korumak mı? Neyden?'],
-              ['zuhre','Köprünün ötesinde bir ışık yandı. Ama o ışık bizim değil…']] }
+              ['zuhre','Köprünün ötesinde bir ışık yandı. Ama o ışık bizim değil…']] },
+    { id: 'liman', name: 'Donmuş Liman', ground: '#aac6d8', ground2: '#93b3c9', road: '#d5dfe8', edge: '#6f8aa3',
+      gold: 270, lives: 15, hpMul: 1.88, grow: 0.34, ice: [[430, 625], [1040, 1235]],
+      path: [[340,-40],[340,90],[60,90],[60,330],[200,330],[200,200],[340,200],[340,450],[60,450],[60,550],[200,550],[200,590]],
+      spots: [[270,145,'on'],[200,145,'on'],[130,145,'on'],[130,210,'orta'],[130,270,'orta'],[270,265,'orta'],[270,330,'orta'],[270,390,'orta'],[130,390,'arka'],[200,390,'arka'],[130,500,'arka'],[265,515,'arka']],
+      waves: [
+        [['kizak',10,0.8,0]],
+        [['kizak',10,0.6,0],['kalkan',5,1.2,3]],
+        [['buzlu',5,1.6,0],['kemik',10,0.5,3]],
+        [['hayalet',10,0.7,0],['kizak',10,0.5,4]],
+        [['dev',1,1,0],['buzlu',5,1.4,3],['sifaci',2,2,5]],
+        [['kazici',12,0.6,0],['bolunen',7,1.1,3]],
+        [['kizak',24,0.32,0],['hayalet',6,0.8,5]],
+        [['buzlu',9,1.1,0],['sifaci',4,2,3]],
+        [['kalkan',12,0.8,0],['kizak',14,0.4,6]],
+        [['dev',3,5,0],['kazici',12,0.6,3]],
+        [['buzlu',12,0.9,0],['hayalet',12,0.6,4]],
+        [['bolunen',12,0.8,0],['kizak',20,0.35,6],['sifaci',4,2,4]],
+        [['dev',3,4,0],['buzlu',8,1.0,4]],
+        [['kizak',30,0.28,0],['zirhli',10,1.0,3],['hayalet',10,0.6,8]],
+        [['kaptan',1,1,0],['buzlu',8,1.2,4],['kizak',16,0.4,10],['sifaci',3,3,14],['dev',2,6,18]]],
+      intro: [['zuhre','Köprünün ötesindeki ışık limandan geliyor. Ama soğuk bir ışık bu, dokunduğunu donduruyor.'],
+              ['toprak','Köprüde eski bir mercek buldum, ondan Işık kulesi yaptık. Işını aynı düşmanda tuttukça güçleniyor. Yolun buzuna da dikkat, orada hızla kayıyorlar.']],
+      outro: [['kaptan','Karan bize yalvardı: Işığı söndürün, onu uyandırıyorsunuz, dedi. Dinlemedik…'],
+              ['toprak','Kimi uyandırıyoruz?'],
+              ['zuhre','Kalenin altında uyuyan şeyi. Karan kaçmadı, Toprak. Yıllardır tek başına onun kapısını tutuyor.']] }
   ],
-  soon: ['Donmuş Liman', 'Karan’ın Kalesi'],
-  people: { zuhre: 'Zühre, son fenerci', toprak: 'Toprak', muhafiz: 'Kara Muhafız' },
+  soon: ['Karan’ın Kalesi'],
+  people: { zuhre: 'Zühre, son fenerci', toprak: 'Toprak', muhafiz: 'Kara Muhafız', kaptan: 'Donmuş Kaptan' },
   open: [['zuhre', 'Bir zamanlar bu adada her gece beş fener yanardı. Şimdi hepsi sönük.'],
          ['zuhre', 'Işık gidince ölüler uyandı, halk kaçtı. Geriye sen kaldın, komutan. İlk fenerden başlayalım.']]
 };

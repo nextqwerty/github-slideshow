@@ -1,7 +1,7 @@
 // Ekranlar, kamera, dokunma, kayıt ve oyun döngüsü.
 import * as T from './lib/three.js';
-import { load, Kisi } from './varlik.js';
-import { Savas, wx, wz } from './sahne.js';
+import { load, Kisi, prop } from './varlik.js';
+import { Savas, wx, wz, alevDoku } from './sahne.js';
 import { Harita, YER } from './harita.js';
 import { ses, cal } from './ses.js';
 const $ = id => document.getElementById(id), D = DATA, E = Engine, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -9,8 +9,9 @@ const ico = (id, cls = '') => `<svg class="${cls}"><use href="#s-${id}"/></svg>`
 const stars = n => `<span class="yildiz" role="img" aria-label="${n} yıldız">${[0, 1, 2].map(i => ico('yildiz', i < n ? 'v' : '')).join('')}</span>`;
 
 // Kayıt
-const KEY = 'son-fener-1', fresh = { isik: 0, stars: [0, 0, 0], up: {}, seen3d: {}, at: Date.now(), ses: true };
+const KEY = 'son-fener-1', fresh = { isik: 0, stars: D.levels.map(() => 0), up: {}, seen3d: {}, at: Date.now(), ses: true };
 let save = { ...fresh }; try { save = { ...fresh, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { }
+while (save.stars.length < D.levels.length) save.stars.push(0); // yeni bölge eklenince eski kayıt sürer
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { } }; ses.acik = save.ses;
 
 // Çizici ve kamera
@@ -47,7 +48,7 @@ const project = (v, o = {}) => { const q = v.clone().project(cam); o.x = (q.x + 
 const open = i => i === 0 || save.stars[i - 1] > 0;
 const income = () => Math.floor(Math.min(8, Math.max(0, (Date.now() - save.at) / 36e5)) * 2 * save.stars.reduce((a, b) => a + b, 0));
 function places() {
-  $('yerler').innerHTML = D.levels.map((L, i) => `<button data-i="${i}" class="${i === picked ? 'sec' : ''} ${open(i) ? '' : 'kilit'}">${L.name}${save.stars[i] ? stars(save.stars[i]) : ''}</button>`).join('') + D.soon.map((n, k) => `<button data-s="${k + 3}" class="kilit" disabled>${n}<small>Yakında</small></button>`).join('');
+  $('yerler').innerHTML = D.levels.map((L, i) => `<button data-i="${i}" class="${i === picked ? 'sec' : ''} ${open(i) ? '' : 'kilit'}">${L.name}${save.stars[i] ? stars(save.stars[i]) : ''}</button>`).join('') + D.soon.map((n, k) => `<button data-s="${k + D.levels.length}" class="kilit" disabled>${n}<small>Yakında</small></button>`).join('');
   $('isikSay').textContent = save.isik; const L = D.levels[picked], n = save.stars[picked], inc = income();
   $('bolge').innerHTML = `<div><h2>${L.name}</h2><p>${!open(picked) ? 'Önce bir önceki bölgenin fenerini yak.' : n ? `Fener yanıyor, halk köye yerleşti.${n < 3 ? ' Daha çok yıldızla köy büyür.' : ''}` : `Fener sönük. ${L.waves.length} dalgayı durdur, halk geri dönsün.`}</p></div>
     <div class="satir">${inc > 0 ? `<button class="yan" id="topla">Topla +${inc}</button>` : ''}<button class="yan" id="gelis">Güçlendir</button><button class="ana" id="basla" ${open(picked) ? '' : 'disabled'}>${n ? 'Tekrar oyna' : 'Savaşa gir'}</button></div>`;
@@ -55,7 +56,7 @@ function places() {
 $('yerler').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { picked = +b.dataset.i; cal('tik'); places(); } };
 $('bolge').onclick = e => { const id = e.target.closest('button')?.id; if (id === 'basla') { cal('up'); start(picked); } if (id === 'gelis') { cal('tik'); upgrades(); } if (id === 'topla') { save.isik += income(); save.at = Date.now(); store(); cal('altin'); places(); } };
 function goMap(won) {
-  closeBox(); g = null; sakla(); sel = null; coins = []; sc?.dispose(); sc = null; map?.dispose(); const n = save.stars.findIndex(x => !x); picked = n < 0 ? 2 : n; map = new Harita(save, won); map.on = k => { if (k === 'bitti') { frameCam(); $('harita').hidden = false; places(); } else cal(k); };
+  closeBox(); g = null; sakla(); sel = null; coins = []; sc?.dispose(); sc = null; map?.dispose(); const n = save.stars.findIndex(x => !x); picked = n < 0 ? D.levels.length - 1 : n; map = new Harita(save, won); map.on = k => { if (k === 'bitti') { frameCam(); $('harita').hidden = false; places(); } else cal(k); };
   show('harita'); places(); ses.mod('harita'); if (won != null) $('harita').hidden = true; frameCam(true);
 }
 
@@ -72,6 +73,7 @@ const rutbe = (n, c = '') => `<img class="arma ${c}" src="${arma[n]}" alt="${D.r
 function stats(type, s, k = 1) {
   const a = []; if (s.n) a.push(['Asker', s.n, s.n], ['Can', Math.round(s.hp * k), s.hp], ['Hasar', s.dmg, s.dmg]);
   else a.push(['Hasar', Math.round(s.dmg * k), s.dmg], ['Hız', (1 / s.rate).toFixed(1), 1 / s.rate], ['Menzil', Math.round(s.range), s.range]);
+  if (s.ramp) { a[0] = ['Hasar', Math.round(s.dmg * k * 4) + '/sn', s.dmg]; a[1] = ['Güçlenme', s.ramp + ' kat', s.ramp]; }
   if (s.slow) a[1] = ['Yavaşlık', '%' + Math.round(s.slow * 100), s.slow]; if (s.splash) a[2] = ['Alan', Math.round(s.splash), s.splash]; return a;
 }
 const maxi = {}; const ust = type => maxi[type] ||= [0, 1].map(b => stats(type, E.specAt(type, 4, b))).reduce((a, b) => a.map((x, i) => [x[0], 0, Math.max(x[2], b[i][2])]));
@@ -88,6 +90,7 @@ $('kutu').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.up) { const k = b.dataset.up, l = save.up[k] || 0, c = D.upgradeCost(l); if (save.isik >= c && l < D.upgrades[k].max) { save.isik -= c; save.up[k] = l + 1; store(); cal('up'); upgrades(); $('isikSay').textContent = save.isik; } }
   if (b.dataset.kart) { E.pick(g, +b.dataset.kart); closeBox(); strip(); secim(); }
+  if (b.dataset.ogren) { E.learn(g, +b.dataset.ogren); closeBox(); strip(); secim(); }
   if (b.dataset.kapi) { E.choose(g, +b.dataset.kapi); closeBox(); }
   const a = b.dataset.a; if (a) cal('tik');
   if (a === 'kapat') { closeBox(); places(); } if (a === 'devam') { closeBox(); paused = false; secim(); } if (a === 'birlesim') kitap(); if (a === 'geri') g ? pause() : upgrades(); if (a === 'harita') goMap(b.dataset.w ? +b.dataset.w : undefined); if (a === 'tekrar') start(g.li);
@@ -98,20 +101,26 @@ function pause() { if (!g || g.over || talk) return; paused = true; sakla(); box
 const face = i => thumbs[i] ? `<img src="${thumbs[i]}" alt="">` : ico(i === 'isik' ? 'buz' : i);
 function offer() { sel = null; aim = false; panel(); cal('offer'); box(`<h2>Bir güç seç</h2><div class="guc">${g.offer.map((id, i) => { const c = D.cards[id]; return `<button data-kart="${i}" class="${c.epic ? 'epic' : ''}"><span class="r">${face(c.icon)}</span><b>${c.name}</b><span>${c.info}</span>${c.epic ? '<em>Efsanevi</em>' : ''}</button>`; }).join('')}</div>`, 'secim'); }
 // Yol seçimi, birleşim defteri ve düşman tanıtımı
-const secim = () => g?.offer ? offer() : g?.gate ? kapi() : 0;
+const secim = () => !g || g.over ? 0 : g.hsel?.length ? seviye() : g.offer ? offer() : g?.gate ? kapi() : 0;
+function seviye() { // Toprak seviye atladı: iki güçten biri
+  sel = null; aim = false; panel(); cal('level'); const P = D.hero.pairs[g.hsel[0]];
+  box(`<h2>Toprak güçlendi!</h2><p>Seviye ${g.hero.lvl}. Nasıl bir savaşçı olsun?</p><div class="guc iki">${P.map((id, i) => { const c = D.powers[id]; return `<button data-ogren="${i}" class="epic"><span class="r"><img src="${thumbs['p_' + id]}" alt=""></span><b>${c.name}</b><span>${c.info}</span></button>`; }).join('')}</div>`, 'secim');
+}
 function kapi() {
   sel = null; aim = false; panel(); cal('wave'); box(`<h2>Yolunu seç</h2><div class="kapilar">${g.gate.map((id, i) => { const c = D.gates[id]; return `<button data-kapi="${i}" class="${c.danger ? 'tehlike' : ''}"><em>${c.danger ? 'Tehlikeli' : 'Güvenli'}</em><span class="r">${c.danger ? `<img src="${thumbs['d_' + c.yuz]}" alt="">` : ico(c.icon)}</span><b>${c.name}</b><span>${c.risk}</span><strong>${c.danger ? 'Kazanırsan' : ''} ${ico(c.icon)}${c.prize}</strong></button>`; }).join('')}</div>`, 'secim');
 }
 const bulunan = () => `${Object.keys(D.combos).filter(k => save.kesif?.[k]).length}/${Object.keys(D.combos).length}`;
 function kitap() { box(`<h2>Kule birleşimleri</h2><p>Farklı iki kuleyi yan yana kur, birbirlerine güç versinler.</p><div class="kitap">${Object.entries(D.combos).map(([id, c]) => { const [a, b] = id.split('+'), v = save.kesif?.[id]; return `<div class="${v ? 'v' : ''}"><img src="${thumbs[a]}" alt="${D.towers[a].name}"><img src="${thumbs[b]}" alt="${D.towers[b].name}"><span><b>${v ? c.name : 'Keşfedilmedi'}</b><small>${v ? c.info : `${D.towers[a].name} ve ${D.towers[b].name}`}</small></span></div>`; }).join('')}</div><button class="ana" data-a="geri">Tamam</button>`); }
-function tanit(types, baslik) { box(`<h2>${baslik}</h2><div class="tanit">${types.map(t => { const q = D.enemies[t]; return `<div><img src="${thumbs['d_' + t]}" alt=""><span><b>${q.name}</b><small>${q.guc || 'Özel gücü yok.'}</small>${q.care ? `<small class="care">${q.care}</small>` : ''}</span></div>`; }).join('')}</div><button class="ana" data-a="devam">Tamam</button>`); }
+function tanit(types, baslik, not = '') { box(`<h2>${baslik}</h2>${not ? `<p class="gecenot">${ico('ay')}<span>${not}</span></p>` : ''}<div class="tanit">${types.map(t => { const q = D.enemies[t]; return `<div><img src="${thumbs['d_' + t]}" alt=""><span><b>${q.name}</b><small>${q.guc || 'Özel gücü yok.'}</small>${q.care ? `<small class="care">${q.care}</small>` : ''}</span></div>`; }).join('')}</div><button class="ana" data-a="devam">Tamam</button>`); }
 let gk = ''; function gelecek() { // sıradaki dalganın düşmanları
-  const el = $('gelecek'), V = E.canCall(g) && sel == null ? E.wave(g) : null, m = g.mod && D.gates[g.mod.id], key = V ? g.wave + (g.mod?.id || '') : m?.win ? 'm' + g.mod.id : ''; if (key === gk) return; gk = key; el.hidden = !key; if (!key) return;
+  const el = $('gelecek'), V = E.canCall(g) && sel == null ? E.wave(g) : null, m = g.mod && D.gates[g.mod.id], gece = V && E.night(g.wave), key = V ? g.wave + (g.mod?.id || '') : m?.win ? 'm' + g.mod.id : ''; if (key === gk) return; gk = key; el.hidden = !key; if (!key) return;
   const sum = {}; for (const [t, n] of V?.list || []) sum[t] = (sum[t] || 0) + n;
-  el.innerHTML = (V ? `<small>Gelecek dalga</small><span>${Object.entries(sum).map(([t, n]) => `<i><img src="${thumbs['d_' + t]}" alt="${D.enemies[t].name}"><b>${n}</b></i>`).join('')}</span>` : '') + (m?.win ? `<em>${m.name}: ${m.prize}</em>` : '');
+  el.innerHTML = (V ? `<small class="${gece ? 'gece' : ''}">${gece ? ico('ay') + 'Gece dalgası' : 'Gelecek dalga'}</small><span>${Object.entries(sum).map(([t, n]) => `<i><img src="${thumbs['d_' + t]}" alt="${D.enemies[t].name}"><b>${n}</b></i>`).join('')}</span>` : '') + (m?.win ? `<em>${m.name}: ${m.prize}</em>` : '');
 }
-$('gelecek').onclick = () => { const V = g && E.canCall(g) && E.wave(g); if (!V) return; cal('tik'); paused = true; tanit([...new Set(V.list.map(l => l[0]))], 'Gelecek dalga'); };
-function strip() { $('kartSerit').innerHTML = Object.entries(g.cards).filter(([id]) => id !== 'altin' && id !== 'can').map(([id, n]) => `<span class="${D.cards[id].epic ? 'epic' : ''}">${face(D.cards[id].icon)}${n > 1 ? `<b>${n}</b>` : ''}</span>`).join(''); }
+$('gelecek').onclick = () => { const V = g && E.canCall(g) && E.wave(g); if (!V) return; cal('tik'); paused = true; tanit([...new Set(V.list.map(l => l[0]))], E.night(g.wave) ? 'Gece dalgası' : 'Gelecek dalga', E.night(g.wave) ? GECE : ''); };
+const GECE = 'Karanlıkta düşmanlar hızlanır ama daha çok altın verir. Işığın dışındaki kule yakını görür. Toprak’ın meşalesi, Büyücü, Alev ve Işık kuleleri çevreyi aydınlatır.';
+const acik = id => D.towers[id].need == null || save.stars[D.towers[id].need] > 0; // kule kazanılmış mı
+function strip() { $('kartSerit').innerHTML = (g.hero.guc || []).map(id => `<span class="epic"><img src="${thumbs['p_' + id]}" alt="${D.powers[id].name}"></span>`).join('') + Object.entries(g.cards).filter(([id]) => id !== 'altin' && id !== 'can').map(([id, n]) => `<span class="${D.cards[id].epic ? 'epic' : ''}">${face(D.cards[id].icon)}${n > 1 ? `<b>${n}</b>` : ''}</span>`).join(''); }
 
 // Konuşmalar
 function say(lines, then) { talk = { lines, i: 0, then }; $('konusma').hidden = false; $('komut').hidden = true; line(); $('konusma').focus({ preventScroll: true }); }
@@ -129,7 +138,7 @@ function finish() { sakla();
   if (win) { save.isik += save.stars.some(Boolean) ? income() : 0; save.at = Date.now(); save.stars[li] = Math.max(old, g.stars); sc.victory(); } save.isik += got; store(); cal(win ? 'win' : 'lose'); ses.mod('harita');
   const res = () => box(win ? `${stars(g.stars)}<h2>${L.name} aydınlandı!</h2><p>${g.kills} düşman, en uzun kombo ${g.best}</p><p class="odul">${ico('isik')}+${got} ışık</p><button class="ana" data-a="harita" ${first ? `data-w="${li}"` : ''}>${first ? 'Köyü kur' : 'Haritaya dön'}</button>`
     : `<h2>Fener söndü</h2><p>${g.wave}. dalgada düştün. Topladığın ışıkla güçlen ve yeniden dene.</p><p class="odul">${ico('isik')}+${got} ışık</p><button class="ana" data-a="tekrar">Tekrar dene</button><button class="yan" data-a="harita">Haritaya dön</button>`, 'son');
-  setTimeout(() => { if (!sc || !ended) return; if (win) { const e = L.path.at(-1), H = g.hero; Object.assign(H, { x: e[0] - 42, y: e[1] + 18, dead: 0, hp: H.max, dx: 0, dy: 1, moving: false, spin: 0 }); $('savas').hidden = true; sc.cine = true; if (first && li === 2) sc.guard(); frameCam(); } setTimeout(() => { if (sc && ended) first ? say(L.outro, res) : res(); }, win ? 1500 : 300); }, 1300);
+  setTimeout(() => { if (!sc || !ended) return; if (win) { const e = L.path.at(-1), H = g.hero; Object.assign(H, { x: e[0] - 42, y: e[1] + 18, dead: 0, hp: H.max, dx: 0, dy: 1, moving: false, spin: 0 }); $('savas').hidden = true; sc.cine = true; if (first && li >= 2) sc.guard(); frameCam(); } setTimeout(() => { if (sc && ended) first ? say(L.outro, res) : res(); }, win ? 1500 : 300); }, 1300);
 }
 const txt = (id, s) => { const e = $(id); if (e.textContent !== s) { e.textContent = s; return true; } };
 const zip = id => { const e = $(id); e.classList.remove('zip'); e.offsetWidth; e.classList.add('zip'); };
@@ -145,11 +154,11 @@ function hud() {
 function panel() {
   const k = $('kule'); k.hidden = sel == null; $('komut').hidden = sel != null || !!talk; if (sel == null) { sc?.choose(null); if (sc?.play && !sc.cine) go(...sc.play, 5); return; }
   const t = g.towers[sel], Z = E.zone(g, sel), fiyat = c => `<span class="f">${ico('altin')}${c}</span>`; sc.choose(sel, t ? E.range(g, t) : 95);
-  if (!t) k.innerHTML = `<div class="bas"><span><b>${Z.name}: <i style="font-style:normal;color:#ffd976">${Z.job}</i></b><small>${Z.iyi.map(q => D.towers[q].name).join(' ve ')}: ${Z.info.toLowerCase()}</small></span><button class="kapat" data-k="kapat" aria-label="Kapat">×</button></div><div class="kartlar">${Object.entries(D.towers).map(([id, q]) => `<button class="kart ${Z.iyi.includes(id) ? 'iyi' : ''}" data-k="kur" data-t="${id}" data-c="${q.levels[0].cost}"><span class="cer r0"><img src="${thumbs[id]}" alt=""></span><b>${q.name}</b>${fiyat(q.levels[0].cost)}${E.would(g, sel, id).map(k => `<u class="bag" style="--b:${D.combos[k].color}">${save.kesif?.[k] ? 'Birleşir' : 'Birleşir?'}</u>`).join('')}</button>`).join('')}</div>${Object.keys(D.towers).flatMap(id => E.would(g, sel, id).filter(k => save.kesif?.[k]).map(k => `<p class="bagli alt2" style="--b:${D.combos[k].color}">${D.towers[id].name}: <b>${D.combos[k].name}</b> ${D.combos[k].info}</p>`)).join('')}`;
+  if (!t) k.innerHTML = `<div class="bas"><span><b>${Z.name}: <i style="font-style:normal;color:#ffd976">${Z.job}</i></b><small>${Z.iyi.map(q => D.towers[q].name).join(' ve ')}: ${Z.info.toLowerCase()}</small></span><button class="kapat" data-k="kapat" aria-label="Kapat">×</button></div><div class="kartlar ${acik('fener') ? 'alti' : ''}">${Object.entries(D.towers).filter(([id]) => acik(id)).map(([id, q]) => `<button class="kart ${Z.iyi.includes(id) ? 'iyi' : ''}" data-k="kur" data-t="${id}" data-c="${q.levels[0].cost}"><span class="cer r0"><img src="${thumbs[id]}" alt=""></span><b>${q.name}</b>${fiyat(q.levels[0].cost)}${E.would(g, sel, id).map(k => `<u class="bag" style="--b:${D.combos[k].color}">${save.kesif?.[k] ? 'Birleşir' : 'Birleşir?'}</u>`).join('')}</button>`).join('')}</div>${Object.keys(D.towers).filter(acik).flatMap(id => E.would(g, sel, id).filter(k => save.kesif?.[k]).map(k => `<p class="bagli alt2" style="--b:${D.combos[k].color}">${D.towers[id].name}: <b>${D.combos[k].name}</b> ${D.combos[k].info}</p>`)).join('')}`;
   else {
     const o = E.options(t), s = E.spec(t), pw = t.men ? (E.good(g, sel, t.type) ? 1.4 : 1) * (1 + .5 * (g.cards.asker1 || 0)) : g.dmgMul * E.power(g, sel), now = stats(t.type, s, pw), rk = D.ranks[t.lvl];
     const yol = `<ol class="yol">${D.ranks.map((r, n) => `<li class="${n < t.lvl ? 'gec' : n === t.lvl ? 'sim' : ''}">${rutbe(n)}<span>${r.name}</span></li>`).join('')}</ol>`;
-    k.innerHTML = `<div class="bas kim"><span class="cer r${t.lvl}"><img src="${resim(t)}" alt="">${rutbe(t.lvl)}</span><span class="ad"><b>${t.branch != null ? s.name : D.towers[t.type].name}</b><small>${rk.name} rütbesi${E.good(g, sel, t.type) ? ` <i class="rozet">${Z.name} gücü</i>` : ''}</small></span><button class="yan" data-k="sat">Sat<small>+${E.refund(t)}</small></button><button class="kapat" data-k="kapat" aria-label="Kapat">×</button></div>${[...new Set(g.links.filter(l => l[0] === sel || l[1] === sel).map(l => l[2]))].map(k => `<p class="bagli" style="--b:${D.combos[k].color}"><b>${D.combos[k].name}</b> ${D.combos[k].info}</p>`).join('')}${yol}`
+    k.innerHTML = `<div class="bas kim"><span class="cer r${t.lvl}"><img src="${resim(t)}" alt="">${rutbe(t.lvl)}</span><span class="ad"><b>${t.branch != null ? s.name : D.towers[t.type].name}</b><small>${rk.name} rütbesi${E.good(g, sel, t.type) ? ` <i class="rozet">${Z.name} gücü</i>` : ''}${E.dark(g) && !t.men && !E.lit(g, sel) ? ' <i class="rozet kor">Karanlıkta</i>' : ''}</small></span><button class="yan" data-k="sat">Sat<small>+${E.refund(t)}</small></button><button class="kapat" data-k="kapat" aria-label="Kapat">×</button></div>${[...new Set(g.links.filter(l => l[0] === sel || l[1] === sel).map(l => l[2]))].map(k => `<p class="bagli" style="--b:${D.combos[k].color}"><b>${D.combos[k].name}</b> ${D.combos[k].info}</p>`).join('')}${yol}`
       + (o.length === 1 ? `<button class="kart buyut" data-k="yuk" data-n="0" data-c="${o[0].cost}"><span class="cer r${o[0].lvl}"><img src="${resim(t, o[0].lvl, o[0].branch)}" alt="">${rutbe(o[0].lvl)}</span><span class="orta"><b>${D.ranks[o[0].lvl].name} yap</b>${cubuk(t.type, now, stats(t.type, o[0], pw))}</span>${fiyat(o[0].cost)}</button>`
       : o.length ? `<p class="sec2">Usta yolunu seç</p><div class="kartlar az">${o.map((x, n) => `<button class="kart yol2" data-k="yuk" data-n="${n}" data-c="${x.cost}"><span class="cer r2"><img src="${resim(t, 2, n)}" alt="">${rutbe(2)}</span><span class="ad2"><b>${x.name}</b><small>${x.info}</small></span>${cubuk(t.type, now, stats(t.type, x, pw))}${fiyat(x.cost)}</button>`).join('')}</div>`
       : `<div class="kart buyut tam"><span class="orta"><b>En yüksek rütbe!</b>${cubuk(t.type, now)}</span></div>`);
@@ -182,19 +191,20 @@ function events() {
     if (e.k === 'shoot') cal(e.type); else if (e.k === 'hit') { if (e.type === 'top') cal('hitTop'); } else if (e.k === 'dmg') { if (e.crit) cal('crit'); } else if (e.k === 'build') cal(e.up ? 'up' : 'build'); else if (e.k === 'card') cal('kart'); else if (e.k === 'slash') cal(e.big ? 'agir' : 'slash'); else if (e.k !== 'offer') cal(e.k);
     if (e.k === 'die') { const p = project(sc.put(e.x, e.y)); if (coins.length < 24) coins.push({ x: p.x, y: p.y - 12, x0: p.x, y0: p.y - 12, t: -.12, n: e.n, a: Math.random() * 60 - 30 }); }
     if (e.k === 'leak') { const r = $('kirmizi'); r.classList.remove('vur'); r.offsetWidth; r.classList.add('vur'); zip('canKutu'); navigator.vibrate?.(60); }
-    if (e.k === 'wave') { sakla(); banner(e.last ? 'Son dalga!' : 'Dalga ' + e.n, e.last ? 'kan' : ''); ses.mod('dalga'); } if (e.k === 'boss') { banner('Kara Muhafız', 'kan'); ses.mod('boss'); }
+    if (e.k === 'wave') { sakla(); banner(e.last ? 'Son dalga!' : 'Dalga ' + e.n, e.last ? 'kan' : ''); ses.mod('dalga'); } if (e.k === 'boss') { banner(D.enemies[e.type].name, 'kan'); ses.mod('boss'); }
     if (e.k === 'combo') { $('kombo').innerHTML = `<b>${e.n} kombo! +${e.n}</b>`; }
-    if (e.k === 'offer') { ses.mod('savas'); sc.dayTo = .28 + .42 * g.cleared / D.levels[g.li].waves.length; setTimeout(() => { if (!modal) secim(); }, 650); }
+    if (e.k === 'guc') setTimeout(() => { if (!modal) secim(); }, 450); if (e.k === 'ogren') banner(D.powers[e.id].name);
+    if (e.k === 'offer') { ses.mod('savas'); setTimeout(() => { if (!modal) secim(); }, 650); }
     if (e.k === 'odul') banner(e.s); if (e.k === 'yol') banner(D.gates[e.id].name, D.gates[e.id].danger ? 'kan' : '');
     if (e.k === 'birles') { const c = D.combos[e.id], yeni = !save.kesif?.[e.id]; (save.kesif ||= {})[e.id] = true; store(); cal('level'); banner(c.name); $('kombo').innerHTML = `<b class="uzun">${yeni ? 'Yeni birleşim! ' : ''}${c.info}</b>`; }
-    if (e.k === 'wave') { const y = [...new Set(g.queue.map(q => q.type))].filter(t => D.enemies[t].guc && !save.tanidik?.[t]); if (y.length) { y.forEach(t => (save.tanidik ||= {})[t] = true); store(); tanit(y, y.length > 1 ? 'Yeni düşmanlar!' : 'Yeni düşman!'); } }
+    if (e.k === 'wave') { const gc = E.dark(g), ilk = gc && !save.gece; if (gc) banner(e.last ? 'Son gece!' : 'Gece çöktü'); if (ilk) { save.gece = true; store(); } const y = [...new Set(g.queue.map(q => q.type))].filter(t => D.enemies[t].guc && !save.tanidik?.[t]); if (ilk && !y.length) tanit([], 'Gece çöktü', GECE); if (y.length) { y.forEach(t => (save.tanidik ||= {})[t] = true); store(); tanit(y, y.length > 1 ? 'Yeni düşmanlar!' : 'Yeni düşman!', ilk ? GECE : ''); } }
   } g.ev.length = 0;
 }
 const CO = '#371f18';
 function overlay(dt) {
   const c = top2; c.clearRect(0, 0, W, Hh); if (screen !== 'savas' || !g || !sc || sc.cine) return; const v = new T.Vector3(), q = {};
   const bar = (p, up, w, k, col) => { v.copy(p); v.y += up; project(v, q); c.fillStyle = CO; c.beginPath(); c.roundRect(q.x - w / 2 - 2, q.y - 2, w + 4, 8, 4); c.fill(); c.fillStyle = col; c.beginPath(); c.roundRect(q.x - w / 2, q.y, Math.max(2, w * k), 4, 2); c.fill(); };
-  for (const e of g.enemies) if (e.hp < e.max && !e.spawn && !(e.dig > 0)) { const m = sc.en.get(e.id); if (m?.p) bar(m.p, e.type === 'boss' ? 5.2 : e.type === 'dev' ? 4 : 2.35, e.type === 'boss' ? 66 : e.type === 'dev' ? 44 : 24, e.hp / e.max, e.stun > 0 || e.slowT > 0 ? '#6fd6ff' : '#ff5b4d'); }
+  for (const e of g.enemies) if (e.hp < e.max && !e.spawn && !(e.dig > 0)) { const m = sc.en.get(e.id); if (m?.p) bar(m.p, D.enemies[e.type].boss ? 5.2 : e.type === 'dev' ? 4 : 2.35, D.enemies[e.type].boss ? 66 : e.type === 'dev' ? 44 : 24, e.hp / e.max, e.burnT > 0 ? '#ffa02e' : e.stun > 0 || e.slowT > 0 ? '#6fd6ff' : '#ff5b4d'); }
   if (!g.wave) { // savaş başlamadan hat adları
     c.textAlign = 'center'; c.lineJoin = 'round'; for (const [id, Z] of Object.entries(D.zones)) { const l = D.levels[g.li].spots.filter(p => p[2] === id), xs = l.map(p => p[0]), top = l.filter(p => p[1] === Math.min(...l.map(p => p[1]))), x = top.reduce((a, p) => a + p[0], 0) / top.length; v.set(wx(x), 0, wz(top[0][1]) - 1.55); project(v, q); c.font = '800 16px "Baloo 2",sans-serif'; c.lineWidth = 5; c.strokeStyle = CO; c.strokeText(Z.name, q.x, q.y); c.fillStyle = Z.color; c.fillText(Z.name, q.x, q.y); } }
   g.towers.forEach((t, i) => { if (!t) return; v.copy(sc.pads[i].position); v.z += 1.2; project(v, q); const z = 25 + t.lvl * 2.5, im = armaImg[t.lvl]; if (im.complete) c.drawImage(im, q.x - z / 2, q.y - z / 2, z, z * 1.07);
@@ -214,7 +224,7 @@ function frame(now) {
   if (screen === 'savas' && g && sc) {
     let k = 1; if (sc.slowT > 0) { sc.slowT -= dt; k = sc.slow; } if (sc.stop > 0) { sc.stop -= dt; k = .05; } const run = !paused && !talk && !modal;
     if (run && !g.over) { acc += dt * k * speed; while (acc >= 1 / 60) { E.step(g, 1 / 60); acc -= 1 / 60; } }
-    events(); sc.sync(g, paused ? 0 : dt * k * (g.over || !run ? 1 : speed)); hud(); if (g.over && !ended) finish();
+    if (!g.over) sc.dayTo = E.dark(g) ? -1 : g.wave < D.levels[g.li].waves.length && g.wave <= g.cleared && E.night(g.wave) ? -.1 : .62; events(); sc.sync(g, paused ? 0 : dt * k * (g.over || !run ? 1 : speed)); hud(); if (g.over && !ended) finish();
   }
   const s = 1 - Math.exp(-dt * view.v), far = view.p.distanceTo(view.t), F = (screen === 'harita' ? map : sc)?.s.fog; if (F) { F.near = far + 8; F.far = far + 46; } cam.far = far + 90; cam.updateProjectionMatrix(); view.p.lerp(view.P, s); view.t.lerp(view.G, s); cam.position.copy(view.p); cam.lookAt(view.t);
   if (sc && sc.shake > 0 && !calm) { const a = sc.shake * sc.shake * .35; cam.position.x += Math.sin(now * .09) * a; cam.position.y += Math.cos(now * .11) * a; } cam.updateMatrixWorld();
@@ -226,8 +236,14 @@ function portraits() { // kart ve kule resimleri 3D modellerden çekilir
   const shot = (o, y, d) => { const s = new T.Scene(); s.background = new T.Color('#86c4e0'); s.add(new T.HemisphereLight('#fff', '#a08a70', 2.2)); const l = new T.DirectionalLight('#ffe6b8', 2.8); l.position.set(-3, 5, 5); s.add(l, o); c.position.set(-d * .3, y + d * .42, d); c.lookAt(0, y, 0); R.render(s, c); x.drawImage(R.domElement, 0, 0, 160, 160); return k.toDataURL('image/png'); };
   const hepsi = Object.keys(D.towers).flatMap(t => [[t, 0, null], [t, 1, null], ...[2, 3, 4].flatMap(l => [[t, l, 0], [t, l, 1]])]);
   for (const [type, lvl, branch] of hepsi) { const f = { tw: [], pads: [{ plus: {}, position: new T.Vector3() }], s: new T.Scene(), fx: { tex: glowTex }, orb: Savas.prototype.orb }; Savas.prototype.tower.call(f, 0, { type, lvl, branch }); const w = f.tw[0]; w.o.scale.set(1, 1, 1); w.men.forEach(m => { m.mix.update(.3); m.o.rotation.y = -.3; }); const u = shot(w.o, type === 'kisla' ? .75 + lvl * .05 : 1.6 + lvl * .17, type === 'kisla' ? 5.6 + lvl * .3 : 7.2 + lvl * .4); thumbs[type + lvl + (lvl > 1 ? branch : '')] = u; if (!lvl) thumbs[type] = u; }
-  for (const t of Object.keys(D.enemies)) { const f = { free: {}, s: new T.Scene(), fx: { tex: glowTex }, orb: Savas.prototype.orb }, k = Savas.prototype.enemy.call(f, { type: t }); k.play(D.enemies[t].fly ? 'Spellcasting' : 'Idle_Combat'); k.mix.update(.3); k.o.rotation.y = -.25; const b = { boss: 2, dev: 1.55, bolunen: 1.2, yavru: .7 }[t] || .95; thumbs['d_' + t] = shot(k.o, 1.05 * b, 5 * b); }
+  for (const t of Object.keys(D.enemies)) { const f = { free: {}, s: new T.Scene(), fx: { tex: glowTex }, orb: Savas.prototype.orb }, k = Savas.prototype.enemy.call(f, { type: t }); k.play(D.enemies[t].fly ? 'Spellcasting' : 'Idle_Combat'); k.mix.update(.3); k.o.rotation.y = -.25; const b = { boss: 2, kaptan: 2, dev: 1.55, bolunen: 1.2, yavru: .7 }[t] || .95; thumbs['d_' + t] = shot(k.o, 1.05 * b, 5 * b); }
   const h = new Savas0(); thumbs.hero = shot(h, 1.35, 4.6);
+  for (const [id, [col, clip]] of Object.entries({ alev: ['#ff6a1a', '2H_Melee_Attack_Chop'], durus: ['#4aa8ff', '2H_Melee_Idle'], sarsinti: ['#e0a040', '2H_Melee_Attack_Slice'], cellat: ['#ff2a3a', '2H_Melee_Attack_Chop'], firtina: ['#ff8a1a', '2H_Melee_Attack_Spin'], sancak: ['#ffd23f', 'Cheer'] })) {
+    const o = new T.Group(), k = new Kisi('sovalye', .8, true), q = { fx: { tex: glowTex } }; k.play(clip); k.mix.update(.35); k.mat.emissive.set(col).multiplyScalar(.22); o.add(k.o);
+    const b = Savas.prototype.orb.call(q, o, 1.2, col, 3); b.position.z = -1; if (id === 'alev' || id === 'firtina') for (let i = 0; i < (id === 'alev' ? 4 : 7); i++) { const s = new T.Sprite(new T.SpriteMaterial({ map: alevDoku(), depthWrite: false, transparent: true })); s.center.set(.5, .06); s.scale.set(.62, .9, 1); if (id === 'alev') s.position.set(.62 + i * .1, 1 + i * .32, -.2 + i * .12); else s.position.set(Math.cos(i * .9) * 1.05, .1, Math.sin(i * .9) * .8); o.add(s); }
+    if (id === 'sancak') { const f = prop('flag_yellow'); f.scale.setScalar(8); f.position.set(-.8, 0, -.3); o.add(f); } if (id === 'durus' || id === 'sarsinti') { const r = new T.Mesh(new T.TorusGeometry(1.05, .09, 6, 40), new T.MeshBasicMaterial({ color: col })); if (id === 'durus') r.position.set(0, 1.15, .1); else { r.rotation.x = Math.PI / 2; r.position.y = .1; } o.add(r); }
+    thumbs['p_' + id] = shot(o, 1.2, 5);
+  }
 }
 
 let glowTex; function Savas0() { const k = new Kisi('sovalye', .8); k.play('2H_Melee_Idle'); k.mix.update(.2); return k.o; }
