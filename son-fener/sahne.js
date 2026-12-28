@@ -5,7 +5,7 @@ import { Efekt } from './efekt.js';
 const D = DATA, E = Engine, U = 20; // 20 oyun birimi = 1 metre
 export const wx = x => (x - 200) / U, wz = y => (y - 320) / U;
 const rng = s => () => ((s = Math.imul(s ^ (s >>> 15), 2246822507) + 0x6d2b79f5 | 0) >>> 0) / 4294967296, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-const BOY = { kemik: .86, tazi: .84, zirhli: 1.02, hayalet: .88, boss: 2 }, MODEL = { boss: 'zirhli' }, RENK = { okcu: '#ffe9b0', top: '#ff9a4a', buz: '#7fe3ff', buyu: '#ff6fd0', kisla: '#8fd0ff' };
+const BOY = { kemik: .86, tazi: .84, zirhli: 1.02, hayalet: .88, dev: 1.55, boss: 2 }, MODEL = { boss: 'zirhli', dev: 'kemik' }, RENK = { okcu: '#ffe9b0', top: '#ff9a4a', buz: '#7fe3ff', buyu: '#ff6fd0', kisla: '#8fd0ff' };
 const HAVA = [ // karanlık, gündoğumu
   { sky: '#8fa6ff', gnd: '#6a5a78', hi: 2.1, sun: '#ffd9c4', si: 2.1, fog: '#41538f' },
   { sky: '#d6ecff', gnd: '#b89868', hi: 2.3, sun: '#ffe2a6', si: 3.6, fog: '#a9dcf0' }].map(h => ({ ...h, sky: new T.Color(h.sky), gnd: new T.Color(h.gnd), sun: new T.Color(h.sun), fog: new T.Color(h.fog) }));
@@ -92,14 +92,18 @@ export class Savas {
     if (t.type === 'top') { base('building_tower_catapult_' + (t.branch === 1 ? 'red' : 'blue')); w.top = 1.7 * k; if (t.branch === 1) w.orb = this.orb(o, 1.75 * k, '#ff7a2a', 1.2); }
     if (t.type === 'buz') { base('building_tower_A_blue', k * .78); w.top = 2.5 * k * .78; const g = new T.OctahedronGeometry(.42 + t.lvl * .08), m = new T.MeshLambertMaterial({ color: '#c8f6ff', emissive: '#2a9ad0', flatShading: true }); w.ice = new T.Group(); for (let j = 0; j <= t.lvl; j++) { const c = new T.Mesh(g, m); c.scale.set(.7, 1.5, .7).multiplyScalar(j ? .5 : 1); if (j) c.position.set(Math.cos(j * 3.1) * .75, -.3, Math.sin(j * 3.1) * .75); w.ice.add(c); } w.ice.position.y = w.top + .55; o.add(w.ice); w.orb = this.orb(o, w.top + .55, '#66d9ff', 2 + t.lvl * .4); }
     if (t.type === 'kisla') { base('building_barracks_' + (t.branch === 1 ? 'green' : 'blue'), 1.12 + t.lvl * .1); w.top = 1.5; }
-    if (t.lvl) { const r = new T.Mesh(new T.TorusGeometry(1.12, .07, 6, 28).rotateX(Math.PI / 2), new T.MeshLambertMaterial({ color: t.lvl === 2 ? '#ffc533' : '#e4e8f0', emissive: t.lvl === 2 ? '#8a5200' : '#39424f' })); r.position.y = .1; o.add(r); }
+    if (t.lvl > 1) { // rütbe süsleri: Usta tek, Şampiyon iki, Efsane dört bayrak
+      const n = [0, 0, 1, 2, 4][t.lvl], f = t.lvl === 4 ? 'flag_red' : t.lvl === 3 ? 'flag_blue' : 'flag_yellow'; for (let j = 0; j < n; j++) { const m = prop(f), a = n === 1 ? .8 : n === 2 ? (j ? 2.45 : .7) : Math.PI / 4 + j * Math.PI / 2; m.scale.setScalar(5.6 + t.lvl * .3); m.rotation.y = 1.25; m.position.set(Math.cos(a) * 1.12, .05, Math.sin(a) * 1.12); o.add(m); }
+      if (t.lvl > 2) { w.hale = new T.Group(); for (let j = 0; j < 5; j++) { const c = new T.Mesh(this.hg ||= new T.OctahedronGeometry(.13), new T.MeshLambertMaterial({ color: D.ranks[t.lvl].color, emissive: D.ranks[t.lvl].color, emissiveIntensity: .7, flatShading: true })), a = j * Math.PI * .4; c.position.set(Math.cos(a) * 1.3, 0, Math.sin(a) * 1.3); c.scale.y = 1.6; w.hale.add(c); } w.hale.position.y = w.top * .62; o.add(w.hale); }
+    }
+    if (t.lvl) { const r = new T.Mesh(new T.TorusGeometry(1.12, .07, 6, 28).rotateX(Math.PI / 2), new T.MeshLambertMaterial({ color: D.ranks[t.lvl].color, emissive: D.ranks[t.lvl].color, emissiveIntensity: .45 })); r.position.y = .1; o.add(r); }
     this.s.add(o); this.tw[i] = w;
   }
   orb(o, y, col, s) { const m = new T.Sprite(new T.SpriteMaterial({ map: this.fx.tex, color: col, blending: T.AdditiveBlending, depthWrite: false, fog: false })); m.position.y = y; m.scale.setScalar(s); m.s = s; o.add(m); return m; }
 
   enemy(e) {
     const c = (this.free[e.type] ||= []).pop() || new Kisi(MODEL[e.type] || e.type, BOY[e.type], true); c.type = e.type; c.o.visible = true; c.dieT = 0; c.o.scale.setScalar(1); this.s.add(c.o); c.state = '';
-    const m = c.mat; m.color.set(e.type === 'boss' ? '#b98a9c' : e.type === 'hayalet' ? '#a8ffe8' : '#fff'); if (e.type === 'hayalet') { m.transparent = true; m.opacity = .8; m.emissive.set('#0c6a5a'); } if (e.type === 'boss') { m.emissive.set('#3a0510'); c.mesh.material[1].color.set('#ff3a2a'); } m.em0 = m.emissive.clone(); return c;
+    const m = c.mat; m.color.set(e.type === 'boss' ? '#b98a9c' : e.type === 'hayalet' ? '#a8ffe8' : '#fff'); if (e.type === 'hayalet') { m.transparent = true; m.opacity = .8; m.emissive.set('#0c6a5a'); } if (e.type === 'dev') m.emissive.set('#1d3a12'); if (e.type === 'boss') { m.emissive.set('#3a0510'); c.mesh.material[1].color.set('#ff3a2a'); } m.em0 = m.emissive.clone(); return c;
   }
   soldiers(g) {
     const live = new Set(), dt = this.dt;
@@ -120,7 +124,7 @@ export class Savas {
     this.g = g; this.dt = dt; this.t += dt; const t = this.t, fx = this.fx;
     g.towers.forEach((q, i) => {
       const key = q && q.type + q.lvl + q.branch; if ((this.tw[i]?.key || null) !== (key || null)) this.tower(i, q); const w = this.tw[i]; if (!w) { const p = this.pads[i].plus; p.scale.setScalar(1 + Math.sin(t * 4 + i) * .14); return; }
-      w.pop = Math.min(1, w.pop + dt * 2.6); const b = w.pop < 1 ? 1 - Math.pow(2, -9 * w.pop) * Math.cos(w.pop * 11) : 1; w.o.scale.set(2 - b > 0 ? 1 + (1 - b) * .35 : 1, Math.max(.05, b), 1 + (1 - b) * .35);
+      if (w.hale) { w.hale.rotation.y = t * 1.3; w.hale.position.y = w.top * .62 + Math.sin(t * 2 + i) * .12; } w.pop = Math.min(1, w.pop + dt * 2.6); const b = w.pop < 1 ? 1 - Math.pow(2, -9 * w.pop) * Math.cos(w.pop * 11) : 1; w.o.scale.set(2 - b > 0 ? 1 + (1 - b) * .35 : 1, Math.max(.05, b), 1 + (1 - b) * .35);
       const shot = (q.shots || 0) !== w.shots; w.shots = q.shots || 0;
       if (shot) { w.last = t; w.kk = 1; } w.kk = Math.max(0, (w.kk || 0) - dt * 6); w.o.scale.y *= 1 - w.kk * .07; const idle = t - (w.last ?? -9) > 1.6, sc = Math.sin(t * .55 + i * 1.9) * 1.5;
       for (const c of w.men) { idle ? c.face(Math.sin(sc), Math.cos(sc), dt * .25) : c.face(q.dx, q.dy, dt); if (shot) c.rec = .5; c.live(dt); if (shot) { c.play(q.type === 'okcu' ? '2H_Ranged_Shoot' : 'Spellcast_Shoot', { once: true, speed: q.type === 'okcu' ? 2.6 : 1.6, again: true, fade: .05 }); c.busy = .55; } else if ((c.busy = (c.busy || 0) - dt) <= 0) c.play(q.type === 'okcu' ? '2H_Ranged_Aiming' : 'Idle'); c.mix.update(dt); }

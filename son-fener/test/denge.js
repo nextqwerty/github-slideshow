@@ -11,12 +11,12 @@ function play(li, bot, up, seed) {
   const g = E.create(li, up, seed), { pts, len } = E.path(li), L = D.levels[li];
   const cover = L.spots.map(([x, y], i) => [i, pts.filter(p => Math.hypot(p.x - x, p.y - y) < 95).length]).sort((a, b) => b[1] - a[1]).map(a => a[0]);
   let n = 0; const hp = E.at(li, len * 0.55); if (bot.hero) E.moveHero(g, hp.x, hp.y);
-  while (!g.over && g.t < 900) {
+  while (!g.over && g.t < 1800) {
     if (g.offer) { assert(g.offer.length === 3 && new Set(g.offer).size === 3); E.pick(g, seed % 3); }
     if (bot.order) {
       const free = cover.filter(i => !g.towers[i]), built = g.towers.filter(Boolean).length;
       if (free.length && built < bot.max) { const ty = bot.order[n % bot.order.length], i = (bot.zone && free.find(i => E.good(g, i, ty))) ?? free[0]; if (E.build(g, i, ty)) n++; }
-      else for (const i of cover) if (g.towers[i] && E.upgrade(g, i, bot.branch)) break;
+      else for (const i of cover) if (g.towers[i] && E.upgrade(g, i, g.towers[i].lvl === 1 ? bot.branch : 0)) break;
     }
     if (g.wave === 0 && (g.t > 3 || !bot.order)) E.callWave(g);
     if (bot.early && E.canCall(g)) E.callWave(g);
@@ -34,8 +34,8 @@ const bots = {
   hatli: { order: ['okcu', 'kisla', 'top', 'buz', 'buyu'], max: 6, branch: 0, hero: 1, skills: 1, zone: 1 },
   atak: { order: ['okcu', 'top', 'buz', 'buyu'], max: 5, branch: 1, hero: 1, skills: 1, early: 1 }
 };
-const seeds = [1, 2, 3, 4, 5, 6], sum = (li, b, up) => { const r = seeds.map(s => play(li, b, up, s)), w = r.filter(g => g.over === 'win'); return `${w.length}/6 kazandı ★${(w.reduce((a, g) => a + g.stars, 0) / (w.length || 1)).toFixed(1)} ${(r.reduce((a, g) => a + g.t, 0) / 360).toFixed(1)}dk`; };
-for (const b in bots) console.log(b.padEnd(15), D.levels.map((L, i) => sum(i, bots[b]).padEnd(24)).join('| '), '| güçlü:', sum(2, bots[b], { celik: 2, hazine: 1, talim: 1 }));
+const seeds = [1, 2, 3, 4, 5, 6], sum = (li, b, up) => { const r = seeds.map(s => play(li, b, up, s)), w = r.filter(g => g.over === 'win'); return `${w.length}/6 kazandı ★${(w.reduce((a, g) => a + g.stars, 0) / (w.length || 1)).toFixed(1)} ${(r.reduce((a, g) => a + g.t, 0) / 360).toFixed(1)}dk ${(r.reduce((a, g) => a + g.towers.filter(Boolean).reduce((a, t, _, l) => a + (t.lvl + 1) / l.length, 0), 0) / 6).toFixed(1)}r`; };
+const only = process.argv[2]?.split(','); for (const b in bots) if (!only || only.includes(b)) console.log(b.padEnd(15), D.levels.map((L, i) => sum(i, bots[b]).padEnd(24)).join('| '), '| güçlü:', sum(2, bots[b], { celik: 2, hazine: 1, talim: 1 }));
 const g = E.create(0); E.build(g, 1, 'okcu'); E.build(g, 3, 'kisla'); E.callWave(g); for (let i = 0; i < 300; i++) E.step(g, 1 / 30);
 const c = JSON.parse(JSON.stringify(g)); for (let i = 0; i < 300; i++) { E.step(g, 1 / 30); E.step(c, 1 / 30); }
 assert.strictEqual(JSON.stringify(c), JSON.stringify(g)); console.log('kayıt/yükleme aynı');

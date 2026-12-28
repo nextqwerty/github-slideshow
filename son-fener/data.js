@@ -8,10 +8,11 @@ const DATA = {
     tazi:    { name: 'Mezar koşucusu',   hp: 32,   speed: 66, gold: 5,   leak: 1,  armor: 0, dps: 6,  r: 9 },
     zirhli:  { name: 'Demir iskelet',    hp: 135,  speed: 26, gold: 13,  leak: 2,  armor: 7, dps: 14, r: 11 },
     hayalet: { name: 'Hayalet büyücü',   hp: 52,   speed: 46, gold: 8,   leak: 1,  armor: 0, dps: 0,  r: 9, fly: true },
+    dev:     { name: 'Mezar devi',       hp: 520,  speed: 21, gold: 40,  leak: 4,  armor: 4, dps: 24, r: 15 },
     boss:    { name: 'Kara Muhafız',     hp: 2600, speed: 16, gold: 120, leak: 20, armor: 5, dps: 40, r: 20 }
   },
 
-  // levels: ilk iki seviye. branches: üçüncü seviyedeki iki yol
+  // levels: ilk iki rütbe. branches: Usta rütbesindeki iki yol
   towers: {
     okcu: { name: 'Okçu', info: 'Hızlı, tek hedef', levels: [
         { cost: 60, dmg: 9,  rate: 0.55, range: 94 },
@@ -44,6 +45,16 @@ const DATA = {
         { name: 'Zincir yıldırım', info: 'Üç düşmana birden sıçrar', cost: 170, dmg: 58, rate: 1.15, range: 114, chain: 2 },
         { name: 'Güneş ışını', info: 'Tek hedefe yıkıcı darbe', cost: 170, dmg: 155, rate: 1.7, range: 124 }] }
   },
+
+  // Rütbeler: ilk ikisi levels, üçüncüsü branches. Son ikisi seçilen yolu çarpanlarla büyütür
+  ranks: [
+    { name: 'Çırak', color: '#c57a3c' },
+    { name: 'Kalfa', color: '#aebccf' },
+    { name: 'Usta', color: '#f2ac1f' },
+    { name: 'Şampiyon', color: '#8c55e6', cost: 1.35, dmg: 1.5, hp: 1.5, rate: 0.95, range: 1.05, area: 1.08 },
+    { name: 'Efsane', color: '#e2402f', cost: 2.0, dmg: 2.3, hp: 2.4, rate: 0.88, range: 1.1, area: 1.16 }
+  ],
+  offerEvery: 2, // kaç dalgada bir güç kartı seçilir
 
   // Hatlar: kule doğru hatta daha güçlüdür. iyi: orada güçlenen kuleler
   zones: {
@@ -93,7 +104,7 @@ const DATA = {
   // Dalga: [düşman, adet, aralık(sn), gecikme(sn), yolun neresinden çıkar (0-1, boşsa baştan)]
   levels: [
     { id: 'kulkoy', name: 'Külköy', ground: '#7fae4e', ground2: '#6b9a45', road: '#dcb57f', edge: '#a98455',
-      gold: 180, lives: 15, hpMul: 1.75,
+      gold: 180, lives: 15, hpMul: 1.75, grow: 0.26,
       path: [[60,-40],[60,90],[340,90],[340,210],[60,210],[60,330],[340,330],[340,450],[200,450],[200,580]],
       spots: [[120,150,'on'],[200,150,'on'],[280,150,'on'],[120,270,'orta'],[200,270,'orta'],[280,270,'orta'],[150,390,'arka'],[250,390,'arka'],[130,510,'arka'],[270,510,'arka']],
       waves: [
@@ -101,13 +112,18 @@ const DATA = {
         [['kemik',11,0.8,0]],
         [['tazi',8,0.6,0],['kemik',8,0.8,3]],
         [['kemik',14,0.6,0],['zirhli',3,2.4,3]],
-        [['tazi',12,0.5,0],['zirhli',5,1.8,2],['kemik',6,0.5,7,0.3]]],
+        [['dev',1,1,0],['kemik',10,0.7,3]],
+        [['tazi',16,0.45,0],['kemik',8,0.4,6,0.3]],
+        [['zirhli',7,1.6,0],['kemik',12,0.6,3]],
+        [['kemik',20,0.45,0],['tazi',10,0.5,6]],
+        [['zirhli',8,1.4,0],['tazi',12,0.5,4],['kemik',8,0.4,9,0.3]],
+        [['dev',2,6,0],['zirhli',6,1.6,3],['kemik',16,0.5,6]]],
       intro: [['zuhre','Külköy’ün feneri söndüğünden beri mezarlar susmuyor, komutan. Ölüler her gece yola çıkıyor.'],
               ['toprak','Ben Toprak. Yolu ben tutarım, sen kuleleri kur. Bu feneri bu gece yakacağız.']],
       outro: [['zuhre','Bak! Işığı görenler geri dönüyor. Külköy yeniden köy oldu.'],
               ['toprak','İskeletlerin zırhında eski kalenin mührü var. Bu mührü tanıyorum…']] },
     { id: 'orman', name: 'Fısıltı Ormanı', ground: '#4f9a72', ground2: '#3f8564', road: '#c9a583', edge: '#8c6a52',
-      gold: 200, lives: 15, hpMul: 2.3,
+      gold: 200, lives: 15, hpMul: 2.3, grow: 0.25,
       path: [[200,-40],[200,70],[60,70],[60,190],[340,190],[340,310],[60,310],[60,430],[340,430],[340,540],[200,540],[200,590]],
       spots: [[125,130,'on'],[205,130,'on'],[285,130,'on'],[120,250,'orta'],[200,250,'orta'],[280,250,'orta'],[150,370,'orta'],[250,370,'orta'],[130,485,'arka'],[210,485,'arka'],[290,485,'arka']],
       waves: [
@@ -116,13 +132,19 @@ const DATA = {
         [['tazi',12,0.5,0],['zirhli',2,2.5,3]],
         [['kemik',8,0.35,0,0.38],['zirhli',4,1.8,2]],
         [['hayalet',10,0.7,0],['tazi',8,0.5,5]],
-        [['zirhli',7,1.4,0],['hayalet',8,0.7,3],['kemik',9,0.3,8,0.45]]],
+        [['dev',1,1,0],['kemik',12,0.6,3],['hayalet',5,0.8,6]],
+        [['tazi',20,0.4,0],['kemik',8,0.35,6,0.38]],
+        [['zirhli',8,1.4,0],['hayalet',8,0.7,3]],
+        [['kemik',22,0.4,0],['hayalet',12,0.6,4]],
+        [['dev',2,5,0],['tazi',14,0.45,4]],
+        [['zirhli',10,1.2,0],['hayalet',14,0.6,3],['kemik',10,0.3,8,0.45]],
+        [['dev',3,5,0],['zirhli',7,1.4,3],['hayalet',10,0.6,6],['kemik',12,0.3,12,0.45]]],
       intro: [['toprak','Ağaçlar fısıldıyor. Hep aynı ismi söylüyorlar: Karan.'],
               ['zuhre','Karan… Senden önceki komutandı. Onu bu ormanda kaybettik. Göğe dikkat et, mancınık uçanlara yetişmez.']],
       outro: [['toprak','Ormanda bir kamp buldum. Karan’ın kılıcı orada, ama mezarı yok.'],
               ['zuhre','Demek ki ölmedi. Işık adına… Ona ne oldu?']] },
     { id: 'kopru', name: 'Kırık Köprü', ground: '#c79a62', ground2: '#b38652', road: '#ecd6a6', edge: '#96704a',
-      gold: 250, lives: 15, hpMul: 2.1,
+      gold: 250, lives: 15, hpMul: 2.1, grow: 0.28,
       river: 280, path: [[60,-40],[60,450],[200,450],[200,80],[340,80],[340,540],[200,540],[200,590]],
       spots: [[130,120,'on'],[130,200,'on'],[130,360,'on'],[270,140,'orta'],[270,215,'orta'],[270,350,'orta'],[270,425,'orta'],[130,510,'arka'],[270,485,'arka'],[298,594,'arka']],
       waves: [
@@ -130,9 +152,17 @@ const DATA = {
         [['zirhli',5,1.6,0],['hayalet',6,0.8,2]],
         [['tazi',18,0.35,0]],
         [['hayalet',12,0.6,0],['kemik',10,0.3,4,0.42]],
-        [['zirhli',9,1.2,0],['tazi',10,0.4,5]],
+        [['dev',1,1,0],['zirhli',6,1.4,3]],
         [['kemik',18,0.35,0],['hayalet',10,0.6,3],['zirhli',5,1.4,6]],
-        [['boss',1,1,0],['kemik',10,0.9,4],['zirhli',4,2.2,8],['kemik',8,0.3,14,0.4]]],
+        [['tazi',24,0.3,0],['kemik',10,0.3,5,0.42]],
+        [['zirhli',11,1.1,0],['hayalet',10,0.6,4]],
+        [['dev',2,5,0],['kemik',20,0.4,2]],
+        [['hayalet',20,0.45,0],['tazi',14,0.4,5]],
+        [['zirhli',13,1.0,0],['kemik',14,0.3,6,0.42]],
+        [['dev',3,5,0],['hayalet',12,0.6,4]],
+        [['tazi',26,0.3,0],['zirhli',8,1.2,3],['kemik',12,0.3,8,0.42]],
+        [['dev',3,4,0],['zirhli',9,1.2,3],['hayalet',14,0.5,6]],
+        [['boss',1,1,0],['kemik',14,0.8,4],['zirhli',6,2,8],['dev',2,6,12],['kemik',10,0.3,18,0.4]]],
       intro: [['zuhre','Köprünün ötesinde bir muhafız bekliyor. Şimdiye kadar kimse geçemedi.'],
               ['toprak','O zaman ilk biz geçeriz. Son dalgaya altın sakla, komutan.']],
       outro: [['muhafiz','Karanlığı ben getirmedim… Karan, feneri kendi elleriyle söndürdü. Sizi korumak için.'],

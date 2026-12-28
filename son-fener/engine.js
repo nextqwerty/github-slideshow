@@ -34,13 +34,19 @@ const Engine = (() => {
   function create(li, up = {}, seed = 1) {
     const L = D.levels[li], h = D.hero, k = 1 + 0.12 * (up.talim || 0), lives = L.lives + 2 * (up.sur || 0);
     const hp = h.hp * k, e = L.path[L.path.length - 1], x = e[0] - 42, y = e[1] + 18;
-    return { v: 3, li, t: 0, gold: L.gold + 15 * (up.hazine || 0), lives, maxLives: lives, wave: 0, cleared: 0, next: null, over: null, rs: seed >>> 0,
+    return { v: 4, li, t: 0, gold: L.gold + 15 * (up.hazine || 0), lives, maxLives: lives, wave: 0, cleared: 0, next: null, over: null, rs: seed >>> 0,
       dmgMul: 1 + 0.06 * (up.celik || 0), queue: [], enemies: [], shots: [], pend: [], ev: [], id: 1, kills: 0, combo: 0, comboT: 0, best: 0,
       cards: {}, offer: null, towers: L.spots.map(() => null), cd: { kasirga: 0, meteor: 0, isik: 0 },
       hero: { x, y, ...(p => ({ tx: p.x, ty: p.y, go: true }))(at(li, path(li).len * 0.5)), hp, max: hp, dmg: h.dmg * k, cd: 0, dead: 0, dx: 0, dy: 1, lvl: 1, xp: 0, n: 0 } };
   }
 
-  const spec = t => t.branch != null ? D.towers[t.type].branches[t.branch] : D.towers[t.type].levels[t.lvl];
+  const specs = {};
+  function specAt(type, lvl, branch) { // rütbesine göre kulenin sayıları
+    const T = D.towers[type]; if (lvl < 2) return T.levels[lvl]; const B = T.branches[branch]; if (lvl === 2) return B;
+    return specs[type + lvl + branch] ||= (r => ({ ...B, cost: Math.round(B.cost * r.cost / 5) * 5, dmg: Math.round(B.dmg * r.dmg), rate: B.rate * r.rate, range: B.range * (type === 'kisla' ? 1 : r.range),
+      ...(B.hp && { hp: Math.round(B.hp * r.hp), n: B.n + (lvl === 4 ? 1 : 0) }), ...(B.splash && { splash: B.splash * r.area }), ...(B.burn && { burn: Math.round(B.burn * r.dmg) }), ...(B.slow && { slow: Math.min(0.8, B.slow * r.area) }), ...(B.chain && { chain: B.chain + (lvl === 4 ? 1 : 0) }) }))(D.ranks[lvl]);
+  }
+  const spec = t => specAt(t.type, t.lvl, t.branch);
   const range = (g, t) => spec(t).range * (t.type === 'kisla' ? 1 : 1 + 0.12 * has(g, 'menzil'));
   const zone = (g, i) => D.zones[D.levels[g.li].spots[i][2]];
   const good = (g, i, type) => zone(g, i).iyi.includes(type);
@@ -75,14 +81,14 @@ const Engine = (() => {
     g.ev.push({ k: 'build', i }); return true;
   }
   function options(t) {
-    if (t.branch != null) return [];
-    return t.lvl === 0 ? [{ ...D.towers[t.type].levels[1], name: 'Seviye 2', info: t.type === 'kisla' ? 'Daha güçlü askerler' : 'Daha çok hasar ve menzil' }] : D.towers[t.type].branches;
+    const T = D.towers[t.type], lvl = t.lvl + 1; if (lvl >= D.ranks.length) return [];
+    return (lvl === 2 ? [0, 1] : [t.branch]).map(branch => ({ name: T.name, info: T.info, ...specAt(t.type, lvl, branch), lvl, branch }));
   }
   function upgrade(g, i, n = 0) {
     const t = g.towers[i], o = t && options(t)[n];
     if (!o || g.gold < o.cost) return false;
     g.gold -= o.cost; t.spent += o.cost;
-    if (t.lvl === 0) t.lvl = 1; else { t.lvl = 2; t.branch = n; }
+    t.lvl = o.lvl; t.branch = o.branch;
     if (t.type === 'kisla') muster(g, i);
     g.ev.push({ k: 'build', i, up: true }); return true;
   }
@@ -122,7 +128,7 @@ const Engine = (() => {
     if (e.slowT > 0 || e.stun > 0) dmg *= 1 + 0.35 * has(g, 'kiril');
     const crit = (o.type || o.hero) && rnd(g) < 0.05 + 0.12 * has(g, 'kritik'); if (crit) dmg *= 2.2;
     const real = Math.max(dmg * 0.3, dmg - (o.pierce ? 0 : S.armor));
-    if (o.from) { e.hx = e.x - o.from.x; e.hy = e.y - o.from.y; } if (o.kb && e.type !== 'boss') e.kb = Math.max(e.kb || 0, o.kb * (e.type === 'zirhli' ? 0.5 : 1));
+    if (o.from) { e.hx = e.x - o.from.x; e.hy = e.y - o.from.y; } if (o.kb && e.type !== 'boss') e.kb = Math.max(e.kb || 0, o.kb * (e.type === 'zirhli' ? 0.5 : e.type === 'dev' ? 0.2 : 1));
     e.hp -= real; if (!o.quiet) { e.hit = 0.12; g.ev.push({ k: 'dmg', x: e.x, y: e.y, n: Math.round(real), crit, id: e.id }); }
     if (e.hp > 0) return;
     let v = Math.round(S.gold * (1 + 0.3 * has(g, 'ganimet')));
@@ -194,7 +200,7 @@ const Engine = (() => {
     for (const k in g.cd) g.cd[k] = Math.max(0, g.cd[k] - dt);
     if (g.next != null && (g.next -= dt) <= 0) { g.next = 0; callWave(g); }
     while (g.queue.length && g.queue[0].at <= g.t) {
-      const { type, from, w } = g.queue.shift(), hp = D.enemies[type].hp * L.hpMul, d = from ? from * P.len : P.start, id = g.id++;
+      const { type, from, w } = g.queue.shift(), hp = D.enemies[type].hp * L.hpMul * (1 + L.grow * w), d = from ? from * P.len : P.start, id = g.id++;
       g.enemies.push({ id, type, w, hp, max: hp, d, ...at(g.li, d), slow: 0, slowT: 0, stun: 0, burn: 0, burnT: 0, hit: 0, off: (id % 2 ? 7 : -7) + (id * 7 % 5) - 2, dx: 0, dy: 1, held: false, sp: 0.92 + (id * 13 % 9) * 0.02, spawn: type === 'boss' ? 2 : D.enemies[type].fly ? 0.5 : 1.0 });
       g.ev.push({ k: type === 'boss' ? 'boss' : 'spawn', x: g.enemies[g.enemies.length - 1].x, y: g.enemies[g.enemies.length - 1].y, mid: !!from });
     }
@@ -292,9 +298,9 @@ const Engine = (() => {
     if (g.cleared < g.wave && !g.queue.some(q => q.w <= g.cleared) && !g.enemies.some(e => e.w <= g.cleared)) {
       g.cleared++;
       if (g.cleared === L.waves.length) { g.over = 'win'; const r = g.lives / g.maxLives; g.stars = r >= 0.85 ? 3 : r >= 0.45 ? 2 : 1; }
-      else { g.offer = deal(g); g.ev.push({ k: 'offer' }); }
+      else if (g.cleared % D.offerEvery === 0) { g.offer = deal(g); g.ev.push({ k: 'offer' }); } else g.next = 12;
     }
   }
-  return { path, at, create, spec, range, zone, good, power, options, refund, canCall, callWave, build, upgrade, sell, moveHero, meteor, isik, kasirga, pick, step };
+  return { path, at, create, spec, specAt, range, zone, good, power, options, refund, canCall, callWave, build, upgrade, sell, moveHero, meteor, isik, kasirga, pick, step };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
