@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Son Fener</title>
+<meta name="claude:search" content="Son Fener, Türkçe bir fantastik kule savunma (tower defense) oyunu. Oyuncu yol kenarına okçu, top, buz ve büyü kuleleri kurar, kahraman Toprak'ı yönetir, dalgaları durdurur ve fethettiği bölgelerde köyleri yeniden canlandırır. Dikey telefon ekranı için çizilmiş, alacakaranlık renkli masal görünümü.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Grenze+Gotisch:wght@600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="can" viewBox="0 0 24 24"><path fill="#f2694d" d="M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 4-3 7-10 13z"/></symbol>
+  <symbol id="altin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#c98a2b"/><circle cx="12" cy="11" r="9" fill="#ffd35e"/><path d="M12 6l4 5-4 5-4-5z" fill="#c98a2b"/></symbol>
+  <symbol id="isik" viewBox="0 0 24 24"><path fill="#ff9a4a" d="M12 1c1 5 7 7 7 14a7 7 0 0 1-14 0c0-4 3-5 3-9 2 1 3 2 3 4 1-2 2-5 1-9z"/><path fill="#ffe6a0" d="M12 12c2 2 3 3 3 5a3 3 0 0 1-6 0c0-2 2-3 3-5z"/></symbol>
+  <symbol id="yildiz" viewBox="0 0 24 24"><path fill="currentColor" d="M12 1.8l3.1 6.5 7.1 1-5.2 4.9 1.3 7.1L12 17.9l-6.3 3.4L7 14.2 1.8 9.3l7.1-1z"/></symbol>
+  <symbol id="meteor" viewBox="0 0 24 24"><path fill="#ff8a45" d="M22 2L9 7l4 1-8 5a6 6 0 1 0 8 6l4-8 1 4z"/><circle cx="8.5" cy="16" r="4" fill="#7a3a35"/></symbol>
+  <symbol id="fener" viewBox="0 0 24 24"><path fill="#fff0be" d="M7 9h10v9H7z"/><path fill="#ff9a4a" d="M12 10c2 3 2 4 2 5a2 2 0 0 1-4 0c0-1 1-2 2-5z"/><path fill="currentColor" d="M5 8l7-6 7 6zM6 18h12v3H6z"/></symbol>
+  <symbol id="dur" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4h4v16H6zM14 4h4v16h-4z"/></symbol>
+</svg>
+
+<canvas id="cv" role="img" aria-label="Oyun alanı"></canvas>
+
+<!-- Harita -->
+<main id="harita" hidden>
+  <header class="ust">
+    <h1>Son Fener</h1>
+    <span class="para"><svg><use href="#isik"/></svg><b id="isikSay">0</b></span>
+  </header>
+  <div id="yerler"></div>
+  <section class="alt" id="bolge" aria-live="polite"></section>
+</main>
+
+<!-- Savaş -->
+<main id="savas" hidden>
+  <header class="ust">
+    <span class="para"><svg><use href="#can"/></svg><b id="canSay"></b></span>
+    <span class="para"><svg><use href="#altin"/></svg><b id="altinSay"></b></span>
+    <span class="dalga" id="dalga"></span>
+    <button id="hiz" class="kucuk" aria-label="Oyun hızı">1×</button>
+    <button id="durdur" class="kucuk" aria-label="Duraklat"><svg><use href="#dur"/></svg></button>
+  </header>
+  <p id="ipucu" role="status"></p>
+  <section class="alt" id="komut">
+    <button class="yetenek" id="ymeteor"><i></i><svg><use href="#meteor"/></svg><span>Meteor</span></button>
+    <button class="yetenek" id="yisik"><i></i><svg><use href="#fener"/></svg><span>Fener ışığı</span></button>
+    <button class="ana" id="cagir"></button>
+  </section>
+  <section class="alt" id="kule" hidden></section>
+</main>
+
+<div id="perde" hidden><div id="kutu" role="dialog" aria-modal="true"></div></div>
+<button id="konusma" hidden><canvas id="yuz" width="176" height="176" aria-hidden="true"></canvas><span><b id="kim"></b><span id="soz"></span><em>Devam etmek için dokun</em></span></button>
+
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="art.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
