@@ -1,7 +1,0 @@
-{
-  "appId": "com.misirpatlat.oyun",
-  "appName": "Mısır Patlat",
-  "webDir": "www",
-  "backgroundColor": "#1f6238",
-  "ios": { "contentInset": "never", "scrollEnabled": false }
-}
