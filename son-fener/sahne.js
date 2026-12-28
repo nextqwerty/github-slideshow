@@ -1,0 +1,182 @@
+// Savaş sahnesi: motorun durumunu (g) 3D dünyaya çevirir.
+import * as T from './lib/three.js';
+import { V, prop, many, Kisi } from './varlik.js';
+import { Efekt } from './efekt.js';
+const D = DATA, E = Engine, U = 20; // 20 oyun birimi = 1 metre
+export const wx = x => (x - 200) / U, wz = y => (y - 320) / U;
+const rng = s => () => ((s = Math.imul(s ^ (s >>> 15), 2246822507) + 0x6d2b79f5 | 0) >>> 0) / 4294967296, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const BOY = { kemik: .8, tazi: .78, zirhli: .94, hayalet: .82, boss: 1.9 }, MODEL = { boss: 'zirhli' }, RENK = { okcu: '#ffe9b0', top: '#ff9a4a', buz: '#7fe3ff', buyu: '#ff6fd0', kisla: '#8fd0ff' };
+const HAVA = [ // karanlık, gündoğumu
+  { sky: '#8fa6ff', gnd: '#6a5a78', hi: 2.1, sun: '#ffd9c4', si: 2.1, fog: '#41538f' },
+  { sky: '#d6ecff', gnd: '#b89868', hi: 2.3, sun: '#ffe2a6', si: 3.6, fog: '#a9dcf0' }].map(h => ({ ...h, sky: new T.Color(h.sky), gnd: new T.Color(h.gnd), sun: new T.Color(h.sun), fog: new T.Color(h.fog) }));
+
+export class Savas {
+  constructor(li, day) {
+    this.li = li; this.L = D.levels[li]; const s = this.s = new T.Scene(); this.day = this.dayTo = day; this.t = 0; this.shake = 0; this.slow = 1; this.slowT = 0; this.stop = 0;
+    this.hemi = new T.HemisphereLight(); this.sun = new T.DirectionalLight(); this.sun.position.set(-13, 21, 9); this.sun.castShadow = true;
+    const c = this.sun.shadow; c.mapSize.set(2048, 2048); Object.assign(c.camera, { left: -17, right: 17, top: 21, bottom: -21, near: 1, far: 60 }); c.bias = -0.0008; c.normalBias = 0.04; c.radius = 3;
+    s.add(this.hemi, this.sun); s.fog = new T.Fog('#000', 30, 62); s.background = new T.Color();
+    this.path = E.path(li).pts; this.fx = new Efekt(s); this.en = new Map(); this.free = {}; this.dead = []; this.tw = []; this.men = new Map(); this.shots = new Map(); this.meteors = []; this.nums = [];
+    this.land(); this.props(); this.spots(); this.people(); this.light();
+  }
+  light() { const a = HAVA[0], b = HAVA[1], k = this.day; this.hemi.color.copy(a.sky).lerp(b.sky, k); this.hemi.groundColor.copy(a.gnd).lerp(b.gnd, k); this.hemi.intensity = a.hi + (b.hi - a.hi) * k; this.sun.color.copy(a.sun).lerp(b.sun, k); this.sun.intensity = a.si + (b.si - a.si) * k; this.s.fog.color.copy(a.fog).lerp(b.fog, k); this.s.background.copy(this.s.fog.color); }
+  near(x, y) { let m = 1e9; for (const p of this.path) { const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < m) m = d; } if (y < 0) m = Math.min(m, (this.path[0].x - x) ** 2); return Math.sqrt(m); }
+  safe(x, y) { let m = this.near(x, y); for (const [a, b] of this.L.spots) m = Math.min(m, Math.hypot(a - x, b - y)); const e = this.L.path.at(-1); return Math.min(m, Math.hypot(e[0] - x, e[1] - y) - 18); }
+  h(x, y) { // arazi yüksekliği (oyun koordinatı)
+    const d = this.safe(x, y), road = this.near(x, y); let h = clamp((d - 34) / 40, 0, 1) * (Math.sin(x * .031 + 2) * Math.cos(y * .027) * .5 + Math.sin(x * .07 + y * .05) * .18 + .28);
+    const out = Math.max(0, (Math.abs(x - 200) - 215) / 60); h += clamp(out, 0, 2) * .9; h -= clamp((26 - road) / 9, 0, 1) * .09;
+    if (this.L.id === 'kopru') { const r = clamp((34 - Math.abs(y - 398 - Math.sin(x * .02) * 8)) / 16, 0, 1) * clamp((d - 24) / 8, 0, 1); h = h * (1 - r) - 1.5 * r; }
+    return h;
+  }
+  put(x, y) { return new T.Vector3(wx(x), this.h(x, y), wz(y)); }
+
+  land() {
+    const X0 = -340, Y0 = -330, W = 1080, H = 1160, k = 1.5, cv = document.createElement('canvas'); cv.width = W * k; cv.height = H * k;
+    const c = cv.getContext('2d'), L = this.L, R = rng(this.li * 77 + 5); c.scale(k, k); c.translate(-X0, -Y0); c.fillStyle = L.ground; c.fillRect(X0, Y0, W, H);
+    const blob = (x, y, a, b, f) => { c.fillStyle = f; c.beginPath(); c.ellipse(x, y, a, b, R() * 3, 0, 7); c.fill(); };
+    for (let i = 0; i < 150; i++) blob(X0 + R() * W, Y0 + R() * H, 20 + R() * 60, 14 + R() * 30, i % 3 ? L.ground2 + '55' : '#fff6b018');
+    const line = (w, s, j = 0) => { c.strokeStyle = s; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(this.path[0].x, Y0); this.path.forEach((p, i) => c.lineTo(p.x + Math.sin(i * 1.7) * j, p.y + Math.cos(i * 2.3) * j)); c.stroke(); };
+    line(52, L.ground2 + '99', 2); line(43, L.edge, 1.5); line(36, L.road, 1.2); line(9, '#fff4d022', 1);
+    for (const o of [-8, 8]) { c.save(); c.translate(o, 0); line(2.5, L.edge + '55', .6); c.restore(); }
+    for (let i = 0; i < 420; i++) { const p = this.path[Math.floor(R() * this.path.length)], q = R() * 6.3, d = R() * 17; blob(p.x + Math.cos(q) * d, p.y + Math.sin(q) * d, 1 + R() * 2.6, 1 + R() * 1.6, i % 3 ? L.edge + '77' : '#fff4d055'); }
+    for (let i = 0; i < 1500; i++) { const x = X0 + R() * W, y = Y0 + R() * H; if (this.near(x, y) < 25) continue; c.strokeStyle = i % 2 ? L.ground2 : '#ffffb038'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x, y); c.lineTo(x + R() * 4 - 2, y - 4 - R() * 3); c.stroke(); }
+    if (L.id !== 'kopru') for (let i = 0; i < 260; i++) { const x = X0 + R() * W, y = Y0 + R() * H; if (this.near(x, y) > 27) blob(x, y, 1.7, 1.7, ['#fff3c0', '#ffb9a0', '#e8d0ff'][i % 3]); }
+    for (const [x, y] of L.spots) blob(x, y, 30, 24, L.edge + '66');
+    const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
+    const g = new T.PlaneGeometry(W / U, H / U, 108, 116).rotateX(-Math.PI / 2), p = g.attributes.position, cx = X0 + W / 2, cy = Y0 + H / 2;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i) * U + cx, y = p.getZ(i) * U + cy; p.setY(i, this.h(x, y)); } g.translate(wx(cx), 0, wz(cy)); g.computeVertexNormals();
+    const m = new T.Mesh(g, new T.MeshLambertMaterial({ map: t })); m.receiveShadow = true; this.s.add(m);
+    if (L.id === 'kopru') { const w = this.water = new T.Mesh(new T.PlaneGeometry(56, 7, 60, 8).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: '#3fb0c9', flatShading: true, transparent: true, opacity: .9 })); w.position.set(0, -.55, wz(398)); this.s.add(w); }
+  }
+  props() {
+    const R = rng(this.li * 31 + 3), id = this.L.id, bag = {}, add = (n, x, y, s, r = R() * 6.3, col) => (bag[n] ||= []).push([wx(x), this.h(x, y) - .04, wz(y), r, s, col]);
+    const trees = id === 'orman' ? ['tree_single_A', 'tree_single_A', 'tree_single_B'] : ['tree_single_B', 'tree_single_B', 'tree_single_A'], tint = id === 'kopru' ? ['#ffc65c', '#ff9c4a', '#e8c070'] : id === 'orman' ? ['#a8fff0', '#d0ffe0', '#90e0d8'] : ['#ffffff', '#e8ffb0', '#d0ffc0'];
+    const spot = []; let n = 0; const ok = (x, y, m) => this.safe(x, y) > m && this.near(x, y - 22) > 24 && !(id === 'kopru' && Math.abs(y - 398) < 46) && spot.every(q => Math.hypot(q[0] - x, q[1] - y) > 17);
+    const total = id === 'kopru' ? 90 : id === 'orman' ? 260 : 170;
+    for (let i = 0; i < 2600 && n < total; i++) { const x = -190 + R() * 780, y = -270 + R() * 930, inside = x > -5 && x < 405; if (!ok(x, y, inside ? 44 : 38) || (inside && y > 0 && R() < (id === 'orman' ? .35 : .6)) || y > 640) continue; spot.push([x, y]); n++; add(trees[n % 3], x, y, (inside ? 1.15 : 1.5) + R() * .6, undefined, tint[n % 3]); }
+    for (let i = 0, k = 0; i < 400 && k < 46; i++) { const x = -60 + R() * 520, y = -60 + R() * 690; if (ok(x, y, 30)) { k++; add('rock_single_' + 'ABCDE'[k % 5], x, y, 1.6 + R() * 1.6); } }
+    for (const [x, y, s, t] of [[-150, -190, 3.4, 'A'], [-20, -250, 3.8, 'B'], [110, -285, 3.6, 'C'], [330, -290, 4, 'B'], [460, -230, 3.5, 'A'], [560, -150, 3.6, 'C'], [-230, -60, 3.2, 'C'], [620, 20, 3.2, 'A']]) add('mountain_' + t, x, y, s, R() * 6, '#b9b4d8');
+    // Ölülerin çıktığı eski köy kapısı ve yıkıntılar
+    const [px] = this.L.path[1]; add('building_destroyed', px + 62, 14, 1.5, .4); add('wall_straight', px - 58, -8, 1.1, .12); 
+    const life = id === 'kulkoy' ? [['building_grain', -52, 470, 1.4], ['building_windmill_yellow', -30, 250, 1.9, .9], ['building_home_B_red', 440, 330, 1.8, -.8], ['building_home_A_yellow', 446, 420, 1.8, -1.3], ['building_well_yellow', 262, 330, 1.2]] : id === 'orman' ? [['tent', 25, 280, 2.6, 1], ['resource_lumber', 395, 330, 1.8, .4], ['building_lumbermill_yellow', -45, 330, 1.7, .7], ['weaponrack', 60, 300, 3, .5]] : [['building_blacksmith_yellow', 440, 200, 1.7, -.8], ['building_market_yellow', 445, 500, 1.6, -1.2], ['building_home_A_blue', -45, 480, 1.8, .9], ['resource_stone', 380, 500, 1.8, .4]];
+    for (const [n, x, y, s, r] of life) add(n, x, y, s, r);
+    const e = this.L.path.at(-1); for (const [n, dx, dy, s, r] of [['barrel', 38, 8, 2.2], ['barrel', 48, 14, 2.2], ['crate_A_big', 42, 24, 2.2, .4], ['fence_wood_straight', 66, -4, 1.6, 0], ['fence_wood_straight', -68, 14, 1.6, .2], ['weaponrack', -52, 20, 3, .4]]) add(n, e[0] + dx, e[1] + dy, s, r ?? R() * 6);
+    for (const n in bag) { const m = many(n, bag[n]); this.s.add(m); }
+    // Alacakaranlıkta uçuşan ateş böcekleri
+    const fp = new Float32Array(60 * 3); for (let i = 0; i < 60; i++) fp.set([R() * 24 - 12, .5 + R() * 2.5, R() * 34 - 17], i * 3); const fg = new T.BufferGeometry(); fg.setAttribute('position', new T.BufferAttribute(fp, 3));
+    this.fly = new T.Points(fg, new T.PointsMaterial({ map: this.fx.tex, size: .34, color: '#ffe28a', transparent: true, blending: T.AdditiveBlending, depthWrite: false })); this.s.add(this.fly);
+  }
+  spots() {
+    const g = new T.CylinderGeometry(1.05, 1.2, .2, 10), m = new T.MeshLambertMaterial({ color: '#b3a9a5', flatShading: true }), p = new T.MeshBasicMaterial({ color: '#ffe9a8', transparent: true, fog: false });
+    this.pads = this.L.spots.map(([x, y]) => { const o = new T.Group(), b = new T.Mesh(g, m); b.receiveShadow = b.castShadow = true; o.add(b); const q = new T.Group(); for (const r of [0, Math.PI / 2]) { const c = new T.Mesh(new T.BoxGeometry(.8, .05, .2), p); c.rotation.y = r; q.add(c); } q.position.y = .16; o.add(q); o.plus = q; o.position.copy(this.put(x, y)); o.position.y += .06; this.s.add(o); return o; });
+    const rg = new T.RingGeometry(.975, 1, 72).rotateX(-Math.PI / 2), dg = new T.CircleGeometry(1, 72).rotateX(-Math.PI / 2); this.sel = new T.Group();
+    this.sel.add(new T.Mesh(rg, new T.MeshBasicMaterial({ color: '#fff0b0', transparent: true, opacity: .95, depthTest: false, fog: false })), new T.Mesh(dg, new T.MeshBasicMaterial({ color: '#ffe9a8', transparent: true, opacity: .13, depthTest: false, fog: false }))); this.sel.visible = false; this.sel.renderOrder = 5; this.s.add(this.sel);
+    this.mark = new T.Mesh(new T.RingGeometry(.5, .66, 28).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#fff0b0', transparent: true, depthWrite: false, fog: false })); this.mark.k = 0; this.s.add(this.mark);
+  }
+  people() {
+    const e = this.L.path.at(-1), f = this.fener = new T.Group(), b = prop('building_tower_base_blue'); b.scale.setScalar(2.5); f.add(b); f.position.copy(this.put(e[0], e[1] + 14)); this.s.add(f);
+    this.fire = Array.from({ length: 5 }, (_, i) => { const s = new T.Sprite(new T.SpriteMaterial({ map: this.fx.tex, blending: T.AdditiveBlending, depthWrite: false, fog: false, color: ['#ff7a2a', '#ffb347', '#ffe9a0', '#ff9a3a', '#ff5a20'][i] })); f.add(s); return s; });
+    this.lamp = new T.PointLight('#ffb050', 40, 16, 1.7); this.lamp.position.y = 5; f.add(this.lamp); this.flame = .35;
+    this.hero = new Kisi('sovalye', .92, true); this.s.add(this.hero.o); this.hring = new T.Mesh(new T.RingGeometry(.62, .76, 32).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#ffd766', transparent: true, opacity: .8, depthWrite: false })); this.s.add(this.hring);
+    this.zuhre = new Kisi('buyucu', .84); this.zuhre.o.position.copy(this.put(e[0] + 44, e[1] + 24)); this.zuhre.o.rotation.y = -.2; this.zuhre.play('Idle'); this.s.add(this.zuhre.o);
+  }
+
+  tower(i, t) { // kule görünümünü kurar
+    const old = this.tw[i]; if (old) this.s.remove(old.o); this.tw[i] = null; this.pads[i].plus.visible = !t; if (!t) return;
+    const o = new T.Group(), k = 1.5 + t.lvl * .14, w = { o, key: t.type + t.lvl + t.branch, pop: 0, men: [], shots: t.shots || 0, k }; o.position.copy(this.pads[i].position); o.position.y += .08;
+    const base = (n, s = k) => { const m = prop(n); m.scale.setScalar(s); o.add(m); return m; }, man = (n, y, s, x = 0) => { const c = new Kisi(n, s); c.o.position.set(x, y, 0); o.add(c.o); w.men.push(c); return c; };
+    if (t.type === 'okcu') { base('building_tower_base_' + (t.branch === 1 ? 'red' : 'blue')); const h = 1.18 * k; if (t.branch === 1) { man('okcu', h, .58, -.34); man('okcu', h, .58, .34); } else man('okcu', h, t.branch === 0 ? .8 : .7); w.men.forEach(c => c.play('2H_Ranged_Aiming')); w.top = h + .7; }
+    if (t.type === 'buyu') { base('building_tower_base_red'); const h = 1.18 * k; man('buyucu', h, .66 + t.lvl * .04).play('Idle'); w.top = h + 1.2; w.orb = this.orb(o, h + 2.05, t.branch === 1 ? '#ffd35e' : '#ff5fc8', 1.3 + t.lvl * .3); }
+    if (t.type === 'top') { base('building_tower_catapult_' + (t.branch === 1 ? 'red' : 'blue')); w.top = 1.7 * k; if (t.branch === 1) w.orb = this.orb(o, 1.75 * k, '#ff7a2a', 1.2); }
+    if (t.type === 'buz') { base('building_tower_A_blue', k * .78); w.top = 2.5 * k * .78; const g = new T.OctahedronGeometry(.42 + t.lvl * .08), m = new T.MeshLambertMaterial({ color: '#c8f6ff', emissive: '#2a9ad0', flatShading: true }); w.ice = new T.Group(); for (let j = 0; j <= t.lvl; j++) { const c = new T.Mesh(g, m); c.scale.set(.7, 1.5, .7).multiplyScalar(j ? .5 : 1); if (j) c.position.set(Math.cos(j * 3.1) * .75, -.3, Math.sin(j * 3.1) * .75); w.ice.add(c); } w.ice.position.y = w.top + .55; o.add(w.ice); w.orb = this.orb(o, w.top + .55, '#66d9ff', 2 + t.lvl * .4); }
+    if (t.type === 'kisla') { base('building_barracks_' + (t.branch === 1 ? 'green' : 'blue'), 1.12 + t.lvl * .1); w.top = 1.5; }
+    if (t.lvl) { const r = new T.Mesh(new T.TorusGeometry(1.12, .07, 6, 28).rotateX(Math.PI / 2), new T.MeshLambertMaterial({ color: t.lvl === 2 ? '#ffc533' : '#e4e8f0', emissive: t.lvl === 2 ? '#8a5200' : '#39424f' })); r.position.y = .1; o.add(r); }
+    this.s.add(o); this.tw[i] = w;
+  }
+  orb(o, y, col, s) { const m = new T.Sprite(new T.SpriteMaterial({ map: this.fx.tex, color: col, blending: T.AdditiveBlending, depthWrite: false, fog: false })); m.position.y = y; m.scale.setScalar(s); m.s = s; o.add(m); return m; }
+
+  enemy(e) {
+    const c = (this.free[e.type] ||= []).pop() || new Kisi(MODEL[e.type] || e.type, BOY[e.type], true); c.type = e.type; c.o.visible = true; c.dieT = 0; c.o.scale.setScalar(1); this.s.add(c.o); c.state = '';
+    const m = c.mat; m.color.set(e.type === 'boss' ? '#b98a9c' : e.type === 'hayalet' ? '#a8ffe8' : '#fff'); if (e.type === 'hayalet') { m.transparent = true; m.opacity = .8; m.emissive.set('#0c6a5a'); } if (e.type === 'boss') { m.emissive.set('#3a0510'); c.mesh.material[1].color.set('#ff3a2a'); } m.em0 = m.emissive.clone(); return c;
+  }
+  soldiers(g) {
+    const live = new Set();
+    g.towers.forEach((t, i) => t?.men?.forEach((m, n) => {
+      const key = i + '-' + n; live.add(key); let c = this.men.get(key); if (!c) { c = new Kisi('asker', .7, true); this.s.add(c.o); this.men.set(key, c); c.hits = m.hits || 0; }
+      c.o.visible = !(m.dead > 0 && m.dead < D.soldier.respawn - 1.4); if (m.dead > 0) { c.play('Death_A', { once: true, speed: 1.3 }); return; }
+      c.o.position.copy(this.put(m.x, m.y)); c.face(m.dx, m.dy, this.dt); if ((m.hits || 0) !== c.hits) { c.hits = m.hits; c.play('1H_Melee_Attack_Chop', { once: true, speed: 1.7, again: true }); c.busy = .5; } else if ((c.busy = (c.busy || 0) - this.dt) <= 0) c.play(m.moving ? 'Running_A' : 'Idle');
+    }));
+    for (const [k, c] of this.men) if (!live.has(k)) { this.s.remove(c.o); this.men.delete(k); }
+  }
+
+  sync(g, dt) {
+    this.g = g; this.dt = dt; this.t += dt; const t = this.t, fx = this.fx;
+    g.towers.forEach((q, i) => {
+      const key = q && q.type + q.lvl + q.branch; if ((this.tw[i]?.key || null) !== (key || null)) this.tower(i, q); const w = this.tw[i]; if (!w) { const p = this.pads[i].plus; p.scale.setScalar(1 + Math.sin(t * 4 + i) * .14); return; }
+      w.pop = Math.min(1, w.pop + dt * 2.6); const b = w.pop < 1 ? 1 - Math.pow(2, -9 * w.pop) * Math.cos(w.pop * 11) : 1; w.o.scale.set(2 - b > 0 ? 1 + (1 - b) * .35 : 1, Math.max(.05, b), 1 + (1 - b) * .35);
+      const shot = (q.shots || 0) !== w.shots; w.shots = q.shots || 0;
+      for (const c of w.men) { c.face(q.dx, q.dy, dt); if (shot) { c.play(q.type === 'okcu' ? '2H_Ranged_Shoot' : 'Spellcast_Shoot', { once: true, speed: q.type === 'okcu' ? 2.6 : 1.6, again: true, fade: .05 }); c.busy = .55; } else if ((c.busy = (c.busy || 0) - dt) <= 0) c.play(q.type === 'okcu' ? '2H_Ranged_Aiming' : 'Idle'); c.mix.update(dt); }
+      if (q.type === 'top') { w.o.rotation.y += (Math.atan2(q.dx, q.dy) - w.o.rotation.y) * Math.min(1, dt * 8); w.kick = shot ? 1 : Math.max(0, (w.kick || 0) - dt * 4); w.o.children[0].rotation.x = -w.kick * .12; }
+      if (w.ice) { w.ice.rotation.y += dt * 1.4; w.ice.position.y = w.top + .55 + Math.sin(t * 2 + i) * .1; } if (w.orb) w.orb.scale.setScalar(w.orb.s * (1 + Math.sin(t * 5 + i) * .1 + (shot ? .8 : 0)));
+    });
+    // Düşmanlar
+    const ids = new Set();
+    for (const e of g.enemies) {
+      ids.add(e.id); let c = this.en.get(e.id); if (!c) this.en.set(e.id, c = this.enemy(e)); const S = D.enemies[e.type], p = this.put(e.x + (e.held ? 0 : e.off * .9), e.y + e.off * .9); if (S.fly) p.y += .85 + Math.sin(t * 3 + e.id) * .18; c.o.position.copy(p); c.face(e.dx, e.dy, dt);
+      if (e.spawn > 0) { if (S.fly) { c.play('Spellcasting'); c.o.scale.setScalar(1 - e.spawn); } else c.play('Spawn_Ground_Skeletons', { once: true, speed: e.type === 'boss' ? 1.8 : 3.5, fade: 0 }); }
+      else { c.o.scale.setScalar(1); c.play(S.fly ? 'Spellcasting' : e.held ? (e.type === 'boss' ? '2H_Melee_Attack_Chop' : '1H_Melee_Attack_Chop') : e.type === 'tazi' ? 'Running_C' : e.type === 'zirhli' || e.type === 'boss' ? 'Walking_A' : 'Walking_D_Skeletons', { speed: e.held ? 1.2 : (e.type === 'kemik' ? 1.9 : e.type === 'boss' ? .7 : 1.15) * (e.slowT > 0 ? 1 - e.slow : 1), fade: .2 }); }
+      const m = c.mat; if (e.hit > 0) m.emissive.set('#ffffff').multiplyScalar(e.hit * 5); else if (e.stun > 0) m.emissive.set('#2a8fd0'); else if (e.burnT > 0) m.emissive.set('#a03000').multiplyScalar(.6 + Math.sin(t * 20) * .3); else if (e.slowT > 0) m.emissive.set('#0d4a78'); else m.emissive.copy(m.em0);
+      if (e.burnT > 0 && Math.random() < dt * 14) fx.bit(p.x + Math.random() * .5 - .25, p.y + .7, p.z, 0, 1.5, 0, '#ff9a3a', .8, .5, -2); if (!(e.stun > 0)) c.mix.update(dt); c.p = p;
+    }
+    for (const [id, c] of this.en) if (!ids.has(id)) { this.en.delete(id); this.dead.push(c); c.dieT = c.dieT || .01; c.play(c.type === 'boss' ? 'Death_B' : c.type === 'hayalet' ? 'Death_A' : 'Death_C_Skeletons', { once: true, speed: c.type === 'boss' ? 1 : 2.4, fade: .06 }); c.mat.emissive.copy(c.mat.em0); }
+    this.dead = this.dead.filter(c => { c.dieT += dt; c.mix.update(dt); if (c.type === 'hayalet') c.o.position.y -= dt; const L = c.type === 'boss' ? 4 : 1.3; if (c.dieT > L) c.o.position.y -= dt * 1.4; if (c.gone || c.dieT > L + .7) { this.s.remove(c.o); c.gone = false; c.mix.stopAllAction(); c.cur = null; this.free[c.type].push(c); return false; } return true; });
+    // Kahraman
+    const H = g.hero, h = this.hero, hp = this.put(H.x, H.y); h.o.position.copy(hp); this.hring.position.copy(hp).y += .06; this.hring.visible = !H.dead;
+    if (H.dead > 0) h.play('Death_A', { once: true }); else { h.face(H.dx, H.dy, dt); if (H.spin > 0) h.play('2H_Melee_Attack_Spin', { speed: 3 }); else if ((H.hits || 0) !== h.hits) { h.hits = H.hits || 0; h.play(h.hits % 3 ? '2H_Melee_Attack_Slice' : '2H_Melee_Attack_Chop', { once: true, speed: h.hits % 3 ? 1.9 : 2.7, again: true, fade: .08 }); h.busy = .5; } else if ((h.busy = (h.busy || 0) - dt) <= 0 || H.moving) h.play(g.over === 'win' ? 'Cheer' : H.moving ? 'Running_A' : '2H_Melee_Idle', { speed: H.moving ? 1.5 : 1 }); }
+    h.mix.update(dt); this.soldiers(g); for (const c of this.men.values()) c.mix.update(dt); this.zuhre.play(g.over === 'win' ? 'Cheer' : 'Idle'); this.zuhre.mix.update(dt);
+    // Mermiler
+    const sh = new Set(); for (const s of g.shots) {
+      sh.add(s.id); let m = this.shots.get(s.id); if (!m) { m = s.type === 'top' ? prop('projectile_catapult') : new T.Mesh(this.ag ||= new T.BoxGeometry(.07, .07, .75), this.am ||= new T.MeshBasicMaterial({ color: '#fff3d0' })); if (s.type === 'top') m.scale.setScalar(2.1); if (s.type === 'buz') m = new T.Mesh(this.ig ||= new T.OctahedronGeometry(.24), this.im ||= new T.MeshBasicMaterial({ color: '#c8f6ff' })); this.shots.set(s.id, m); this.s.add(m); }
+      const k = 1 - clamp(Math.hypot(s.tx - s.x, s.ty - s.y) / (s.len || 1), 0, 1), top = this.tw[s.i]?.top || 2, y = top * (1 - k) + .6 * k + Math.sin(k * Math.PI) * (s.type === 'top' ? 2.4 : .3), n = new T.Vector3(wx(s.x), y, wz(s.y)); if (m.position.lengthSq()) m.lookAt(n.clone().multiplyScalar(2).sub(m.position)); m.position.copy(n);
+      if (s.type !== 'okcu' || s.burn) fx.glow(n.x, n.y, n.z, s.type === 'top' ? .55 : .8, s.type === 'buz' ? '#58cfff' : s.burn ? '#ff7a2a' : '#6a5a50', .22, .3);
+    }
+    for (const [id, m] of this.shots) if (!sh.has(id)) { this.s.remove(m); this.shots.delete(id); }
+    this.meteors = this.meteors.filter(m => { m.t -= dt; const k = Math.max(0, m.t / m.T), a = m.p; m.o.position.set(a.x - k * 7, a.y + k * 17, a.z - k * 5); m.o.rotation.x += dt * 9; fx.glow(m.o.position.x, m.o.position.y, m.o.position.z, 2.4, '#ff7a2a', .35, .2); fx.bit(m.o.position.x, m.o.position.y, m.o.position.z, Math.random() - .5, 1, Math.random() - .5, '#ffb347', 1.4, .5, 2); if (m.t <= 0) { this.s.remove(m.o); return false; } return true; });
+    // Ortam
+    this.day += (this.dayTo - this.day) * Math.min(1, dt * .9); this.light(); const fl = this.flame += ((g.over === 'win' ? 1 : g.over ? 0 : .55) - this.flame) * Math.min(1, dt * 2);
+    this.fire.forEach((s, i) => { const f = 1 + Math.sin(t * (9 + i * 2.3) + i) * .16; s.position.set(Math.sin(t * 5 + i * 2) * .1, 3.6 + i * .28 * fl, 0); s.scale.set((2.7 - i * .4) * f * fl, (3.1 - i * .35) * f * fl, 1); }); this.lamp.intensity = (34 + Math.sin(t * 11) * 5) * fl * 1.6;
+    if (Math.random() < dt * 9 * fl) fx.bit(this.fener.position.x, this.fener.position.y + 4, this.fener.position.z, Math.random() - .5, 1.6, Math.random() - .5, '#ffc45a', .5, 1.2, -.6);
+    this.fly.material.opacity = (1 - this.day) * (.6 + Math.sin(t * 2) * .3); this.fly.position.set(Math.sin(t * .3) * .8, Math.sin(t * .7) * .3, Math.cos(t * .25) * .8);
+    if (this.water) { const p = this.water.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, Math.sin(p.getX(i) * 1.3 + t * 1.6) * .07 + Math.cos(p.getZ(i) * 2 + t) * .06); p.needsUpdate = true; }
+    if (this.mark.k > 0) { this.mark.k -= dt * 2; this.mark.scale.setScalar(.5 + this.mark.k); this.mark.material.opacity = Math.max(0, this.mark.k); } fx.tick(dt); this.shake = Math.max(0, this.shake - dt * 1.6);
+  }
+  target(x, y) { this.mark.position.copy(this.put(x, y)).y += .1; this.mark.k = 1; }
+  choose(i, r) { this.sel.visible = i != null; if (i == null) return; this.sel.position.copy(this.pads[i].position).y += .15; this.sel.scale.setScalar(r / U); }
+
+  event(e, g) { // motor olaylarının görüntüsü
+    const fx = this.fx, p = e.x != null ? this.put(e.x, e.y) : null, num = (s, o) => { if (this.nums.length < 46) this.nums.push({ s, p: p.clone().add(new T.Vector3(Math.random() * .6 - .3, 1.3, 0)), t: 0, l: .7, c: '#fff', z: 15, ...o }); };
+    switch (e.k) {
+      case 'dmg': if (e.crit) { num(e.n + '!', { c: '#ffd23f', z: 23, l: .9 }); fx.glow(p.x, p.y + .7, p.z, 1.6, '#ffd23f', .16); } else if (e.n >= 4) num('' + e.n, { c: '#fff', z: e.n > 40 ? 18 : 14 }); break;
+      case 'spawn': fx.burst(p.x, p.y, p.z, e.mid ? 16 : 9, [this.L.edge, '#5a4636', '#7dffb0'], { v: 2, up: 4 }); fx.ring(p.x, p.y + .1, p.z, 1.1, '#4aff9a', .5); break;
+      case 'boss': fx.burst(p.x, p.y, p.z, 50, [this.L.edge, '#3a2a2a', '#ff5a3a'], { v: 5, up: 8, size: 2 }); fx.ring(p.x, p.y + .1, p.z, 5, '#ff3a2a', 1); this.shake = 1.1; break;
+      case 'die': { const c = this.en.get(e.id), col = e.type === 'hayalet' ? ['#7dffe0', '#d0fff4'] : ['#fff6e0', '#e0d0b0', '#7dffb0']; if (e.type === 'boss') { this.shake = 1.4; this.slow = .22; this.slowT = 1.5; fx.burst(p.x, p.y + 1, p.z, 80, ['#ffd23f', '#ff7a3a', '#fff'], { v: 7, up: 9, size: 2, life: 1.2 }); fx.glow(p.x, p.y + 1, p.z, 9, '#ffb347', .8); fx.ring(p.x, p.y + .2, p.z, 7, '#ffd23f', .9); } else { fx.burst(p.x, p.y + .5, p.z, 9, col, { v: 2.6, up: 4 }); fx.glow(p.x, p.y + .6, p.z, 1.3, '#7dffb0', .25); if (c?.type === 'zirhli') this.stop = .05; } break; }
+      case 'leak': { const c = this.en.get(e.id); if (c) c.gone = true; const f = this.fener.position; fx.glow(f.x, 2, f.z, 5, '#ff3a2a', .5); fx.burst(f.x, 1.5, f.z, 14, ['#ff5a3a', '#6a6a72'], { v: 4, up: 5 }); this.shake = .8; break; }
+      case 'hit': if (e.type === 'top') { fx.burst(p.x, p.y + .2, p.z, e.burn ? 20 : 14, e.burn ? ['#ff7a2a', '#ffd23f', '#ff4a1a'] : [this.L.edge, '#8a8580', '#fff0c8'], { v: 4, up: 5 }); fx.ring(p.x, p.y + .1, p.z, e.r / U, e.burn ? '#ff7a2a' : '#ffcf8a', .35); fx.glow(p.x, p.y + .4, p.z, 2.4, '#ff9a4a', .2); this.shake = Math.max(this.shake, e.r > 60 ? .4 : .2); }
+        else if (e.type === 'buz') { fx.ring(p.x, p.y + .1, p.z, e.r / U, '#58cfff', .4, true); fx.burst(p.x, p.y + .5, p.z, 8, ['#d8fbff', '#7fe3ff'], { v: 2.6, up: 3 }); } else fx.glow(p.x, p.y + .7, p.z, .8, '#ffe9b0', .12); break;
+      case 'bolt': { const w = this.tw[e.i]; if (!w) break; let a = new T.Vector3(w.o.position.x, w.o.position.y + w.top, w.o.position.z); e.pts.forEach(([x, y, f]) => { const b = this.put(x, y); b.y += f ? 1.5 : .7; if (e.beam) { fx.beam(a, b, .42, '#ffb52e', .3); fx.beam(a, b, .16, '#fff', .24); } else fx.bolt(a, b, '#ff4fc3'); fx.glow(b.x, b.y, b.z, e.beam ? 2.6 : 1.7, e.beam ? '#ffc84d' : '#ff6fd0', .25); a = b; }); break; }
+      case 'slash': if (e.hero) { fx.glow(p.x, p.y + .7, p.z, 1.3, '#fff0c0', .14); fx.burst(p.x, p.y + .6, p.z, 4, ['#fff', '#ffd23f'], { v: 3, up: 2, life: .3 }); } break;
+      case 'kasirga': fx.ring(p.x, p.y + .3, p.z, e.r / U, '#ffe28a', .45); fx.ring(p.x, p.y + .2, p.z, e.r / U * .8, '#ffb347', .55, true); for (let i = 0; i < 34; i++) { const a = i / 34 * 6.3; fx.bit(p.x + Math.cos(a), p.y + .5, p.z + Math.sin(a), Math.cos(a + 1.1) * 7, 2 + Math.random() * 2, Math.sin(a + 1.1) * 7, i % 2 ? '#ffe28a' : '#fff', 1.3, .5, 4); } this.shake = .45; break;
+      case 'meteor': { const o = prop('rock_single_E'); o.scale.setScalar(5); this.s.add(o); this.meteors.push({ o, p, t: e.t, T: e.t }); fx.ring(p.x, p.y + .12, p.z, 3, '#ff5a2a', e.t); break; }
+      case 'boom': fx.burst(p.x, p.y + .3, p.z, 46, ['#ff7a2a', '#ffd23f', '#5a4636', '#ff4a1a'], { v: 6.5, up: 9, size: 1.7, life: .9 }); fx.glow(p.x, p.y + .8, p.z, 7, '#ff9a3a', .45); fx.glow(p.x, p.y + .6, p.z, 4, '#fff', .2); fx.ring(p.x, p.y + .15, p.z, e.r / U * 1.15, '#ffb347', .5); fx.ring(p.x, p.y + .12, p.z, e.r / U, '#ff5a1a', .8, true); this.shake = 1; this.stop = .06; break;
+      case 'pop': fx.ring(p.x, p.y + .1, p.z, 2.1, '#ff9a3a', .35, true); fx.glow(p.x, p.y + .5, p.z, 2.6, '#ff7a2a', .25); fx.burst(p.x, p.y + .4, p.z, 10, ['#ff9a3a', '#fff0c0'], { v: 4, up: 4 }); break;
+      case 'isik': { const f = this.fener.position; fx.ring(f.x, .4, f.z, 34, '#9fe8ff', 1.1); fx.glow(f.x, 4, f.z, 12, '#9fe8ff', .6); for (const q of g.enemies) { const a = this.put(q.x, q.y); fx.burst(a.x, a.y + .4, a.z, 6, ['#d8fbff', '#7fe3ff'], { v: 1.6, up: 3 }); } break; }
+      case 'build': case 'sell': { const a = this.pads[e.i].position; fx.burst(a.x, a.y + .3, a.z, 22, e.up ? ['#ffd23f', '#fff', '#ffe9a8'] : ['#d9c7a5', '#b3a9a5', '#fff'], { v: 3.6, up: 4 }); fx.ring(a.x, a.y + .15, a.z, 2, e.up ? '#ffd23f' : '#fff', .4); if (e.up) for (let i = 0; i < 9; i++) fx.glow(a.x + Math.cos(i) * .9, a.y + .3, a.z + Math.sin(i) * .9, .7, '#ffd23f', .8, .3, 3); break; }
+      case 'level': fx.ring(p.x, p.y + .1, p.z, 2.4, '#ffe28a', .7); for (let i = 0; i < 14; i++) fx.glow(p.x + Math.cos(i * 1.7) * .8, p.y + .2, p.z + Math.sin(i * 1.7) * .8, .8, '#ffe28a', 1, .3, 3.4); num('Seviye ' + e.n, { c: '#ffe28a', z: 21, l: 1.6 }); break;
+      case 'fall': if (e.hero) { num('Toprak düştü', { c: '#ff9a8a', z: 18, l: 1.8 }); this.shake = .5; } break;
+      case 'revive': fx.glow(p.x, p.y + 1, p.z, 5, '#ffe28a', .6); break;
+    }
+  }
+  victory() { this.dayTo = 1; const f = this.fener.position; for (let i = 0; i < 90; i++) this.fx.bit(f.x, 4, f.z, Math.random() * 9 - 4.5, 5 + Math.random() * 6, Math.random() * 9 - 5, ['#ffd23f', '#ff6a4d', '#7fe3ff', '#8fe07c', '#fff'][i % 5], 1.5, 2.4, 6); this.fx.glow(f.x, 4, f.z, 13, '#ffcf6a', 1.2); this.fx.ring(f.x, .4, f.z, 30, '#ffe28a', 1.8); }
+  guard() { const c = this.guardian = new Kisi('zirhli', 1.4, true); c.mat.color.set('#b98a9c'); c.mesh.material[1].color.set('#ff3a2a'); const e = this.L.path.at(-1); c.o.position.copy(this.put(e[0] + 2, e[1] + 52)); c.o.rotation.y = .15; c.play('Idle_Combat'); this.s.add(c.o); }
+  dispose() { this.s.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !Object.values(V.geo).includes(o.geometry) && !o.isSkinnedMesh) o.geometry.dispose(); }); this.sun.shadow.map?.dispose(); }
+}
