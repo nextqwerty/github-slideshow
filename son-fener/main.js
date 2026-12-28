@@ -37,7 +37,8 @@ function resize() {
 function frameCam(now) {
   if (screen === 'savas' && sc) {
     const L = D.levels[g.li], v = [new T.Vector3(0, 0, -14.8), new T.Vector3(0, 0, 14.8)]; for (const p of E.path(g.li).pts) if (p.y > 0) v.push(new T.Vector3(wx(p.x) - 1, 0, wz(p.y)), new T.Vector3(wx(p.x) + 1, 0, wz(p.y))); for (const [x, y] of L.spots) v.push(new T.Vector3(wx(x) - 1.3, 0, wz(y)), new T.Vector3(wx(x) + 1.3, 0, wz(y)));
-    sc.play = fit(v, 57, 62, 92, 2); if (sc.cine) { const f = sc.fener.position, asp = Math.min(1, W / Hh), d = Math.max(10, 5.9 / (2 * Math.tan(cam.fov * Math.PI / 360) * asp)); sc.cam = [new T.Vector3(f.x + 1.5, 3.4 + d * .12, f.z + d), new T.Vector3(f.x, 2.4 - d * .13, f.z)]; } else sc.cam = sc.play; go(...sc.cam, 3, now);
+    const u = document.querySelector('.ust').getBoundingClientRect().bottom, p0 = E.at(g.li, E.path(g.li).start); // girişte çıkan düşmanın başı üst kutuların altında kalmasın
+    v.push(new T.Vector3(wx(p0.x), 2.7, wz(p0.y))); sc.play = fit(v, 57, Math.max(58, u + 4), 92, 2); if (sc.cine) { const f = sc.fener.position, asp = Math.min(1, W / Hh), d = Math.max(10, 5.9 / (2 * Math.tan(cam.fov * Math.PI / 360) * asp)); sc.cam = [new T.Vector3(f.x + 1.5, 3.4 + d * .12, f.z + d), new T.Vector3(f.x, 2.4 - d * .13, f.z)]; } else sc.cam = sc.play; go(...sc.cam, 3, now);
   }
   if (screen === 'harita' && map) { const v = []; for (const y of YER) for (const x of [-2.3, 2.3]) v.push(new T.Vector3(y.p[0] + x, 0, y.p[1] + 1.9), new T.Vector3(y.p[0] + x, 1, y.p[1] - 2.4)); map.cam = fit(v, 52, 62, 214, 4); const F = map.fresh; if (F) { const y = YER[F.i].p, d = Math.max(15, 7 / Math.min(1, W / Hh)); go(new T.Vector3(y[0] + 1, d * .62, y[1] + d * .78), new T.Vector3(y[0], 0, y[1] + .8), 2.4, now); } else go(...map.cam, 2.2, now); }
 }
@@ -115,12 +116,12 @@ function tanit(types, baslik, not = '') { box(`<h2>${baslik}</h2>${not ? `<p cla
 let gk = ''; function gelecek() { // sıradaki dalganın düşmanları
   const el = $('gelecek'), V = E.canCall(g) && sel == null ? E.wave(g) : null, m = g.mod && D.gates[g.mod.id], gece = V && E.night(g.wave), key = V ? g.wave + (g.mod?.id || '') : m?.win ? 'm' + g.mod.id : ''; if (key === gk) return; gk = key; el.hidden = !key; if (!key) return;
   const sum = {}; for (const [t, n] of V?.list || []) sum[t] = (sum[t] || 0) + n;
-  el.innerHTML = (V ? `<small class="${gece ? 'gece' : ''}">${gece ? ico('ay') + 'Gece dalgası' : 'Gelecek dalga'}</small><span>${Object.entries(sum).map(([t, n]) => `<i><img src="${thumbs['d_' + t]}" alt="${D.enemies[t].name}"><b>${n}</b></i>`).join('')}</span>` : '') + (m?.win ? `<em>${m.name}: ${m.prize}</em>` : '');
+  el.classList.toggle('sik', Object.keys(sum).length > 3); el.innerHTML = (V ? `<small class="${gece ? 'gece' : ''}">${gece ? ico('ay') + 'Gece dalgası' : 'Gelecek dalga'}</small><span>${Object.entries(sum).map(([t, n]) => `<i><img src="${thumbs['d_' + t]}" alt="${D.enemies[t].name}"><b>${n}</b></i>`).join('')}</span>` : '') + (m?.win ? `<em>${m.name}: ${m.prize}</em>` : '');
 }
 $('gelecek').onclick = () => { const V = g && E.canCall(g) && E.wave(g); if (!V) return; cal('tik'); paused = true; tanit([...new Set(V.list.map(l => l[0]))], E.night(g.wave) ? 'Gece dalgası' : 'Gelecek dalga', E.night(g.wave) ? GECE : ''); };
 const GECE = 'Karanlıkta düşmanlar hızlanır ama daha çok altın verir. Işığın dışındaki kule yakını görür. Toprak’ın meşalesi, Büyücü, Alev ve Işık kuleleri çevreyi aydınlatır.';
 const acik = id => D.towers[id].need == null || save.stars[D.towers[id].need] > 0; // kule kazanılmış mı
-function strip() { $('kartSerit').innerHTML = (g.hero.guc || []).map(id => `<span class="epic"><img src="${thumbs['p_' + id]}" alt="${D.powers[id].name}"></span>`).join('') + Object.entries(g.cards).filter(([id]) => id !== 'altin' && id !== 'can').map(([id, n]) => `<span class="${D.cards[id].epic ? 'epic' : ''}">${face(D.cards[id].icon)}${n > 1 ? `<b>${n}</b>` : ''}</span>`).join(''); }
+function strip() { const l = (g.hero.guc || []).map(id => `<span class="epic"><img src="${thumbs['p_' + id]}" alt="${D.powers[id].name}"></span>`).concat(Object.entries(g.cards).filter(([id]) => id !== 'altin' && id !== 'can').map(([id, n]) => `<span class="${D.cards[id].epic ? 'epic' : ''}">${face(D.cards[id].icon)}${n > 1 ? `<b>${n}</b>` : ''}</span>`)); $('kartSerit').innerHTML = (l.length > 6 ? [...l.slice(0, 5), `<span class="cok">+${l.length - 5}</span>`] : l).join(''); }
 
 // Konuşmalar
 function say(lines, then) { talk = { lines, i: 0, then }; $('konusma').hidden = false; $('komut').hidden = true; line(); $('konusma').focus({ preventScroll: true }); }
@@ -148,7 +149,8 @@ function hud() {
   for (const k of ['kasirga', 'meteor', 'isik']) { const b = $('y' + k), full = D.skills[k].cd * Math.pow(.7, g.cards.zaman || 0), off = g.cd[k] > 0 || (k === 'kasirga' && g.hero.dead > 0); b.style.setProperty('--d', Math.ceil(g.cd[k] / full * 100) + '%'); b.disabled = off; b.classList.toggle('hazir', !off && g.enemies.length > 3); }
   $('ymeteor').classList.toggle('sec', aim); const c = $('cagir'), any = g.towers.some(Boolean), can = E.canCall(g) && (g.wave > 0 || any);
   const h = !g.wave ? (any ? 'Dalgayı başlat' : 'Önce kule kur') : can ? `Şimdi çağır<small>+${g.wave > g.cleared ? 25 : Math.ceil(g.next || 0)} altın</small>` : g.wave === n ? 'Son dalga!' : 'Geliyorlar'; if (c.dataset.h !== h) { c.innerHTML = h; c.dataset.h = h; } c.disabled = !can;
-  txt('ipucu', aim ? 'Meteorun düşeceği yere dokun' : g.over || talk || sel != null || sc.cine ? '' : g.li === 0 && !save.stars[0] ? (!any ? 'Artı işaretli taşa dokun, ilk kuleni kur' : g.wave && !moved ? 'Toprak düşmanı görünce kendisi saldırır. Dokunduğun yeri nöbet noktası yapar' : g.wave && !spun && g.hero.n > 1 ? 'Toprak’ın etrafı sarıldı, Kasırga’ya bas!' : '') : '');
+  txt('ipucu', aim ? 'Meteorun düşeceği yere dokun' : g.over || talk || sel != null || sc.cine ? '' : g.li === 0 && !save.stars[0] ? (!any ? 'Artı işaretli taşa dokun, ilk kuleni kur' : g.wave && g.wave < 3 && !moved ? 'Toprak düşmanı görünce kendisi saldırır. Dokunduğun yeri nöbet noktası yapar' : g.wave && !spun && g.hero.n > 1 ? 'Toprak’ın etrafı sarıldı, Kasırga’ya bas!' : '') : '');
+  $('savas').classList.toggle('secili', sel != null); $('savas').classList.toggle('ipuclu', !!$('ipucu').textContent);
   if (sel != null) document.querySelectorAll('#kule [data-c]').forEach(b => b.classList.toggle('pahali', +b.dataset.c > g.gold));
 }
 function panel() {
