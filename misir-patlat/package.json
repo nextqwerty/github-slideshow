@@ -1,0 +1,45 @@
+{
+  "name": "misir-patlat",
+  "version": "0.6.0",
+  "private": true,
+  "description": "Mısır patlat 3D: tarayıcı, Android, iOS ve Windows",
+  "main": "desktop/main.js",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/build.mjs && node tests/hepsi.mjs",
+    "android": "node scripts/uygulama.mjs android",
+    "ios": "node scripts/uygulama.mjs ios",
+    "windows": "npm run build && electron .",
+    "windows:paket": "npm run build && electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "com.misirpatlat.oyun",
+    "productName": "Mısır Patlat",
+    "files": [
+      "desktop/**",
+      "www/**"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.png"
+    }
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/app": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/haptics": "^8.0.0",
+    "@capacitor/ios": "^8.0.0",
+    "@capacitor/preferences": "^8.0.0",
+    "@fontsource/baloo-2": "^6.0.1",
+    "three": "^0.128.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

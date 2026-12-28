@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Mısır patlat 3D</title>
+<meta name="claude:search" content="A 3D maze arcade game in Turkish, similar to classic grid bomb-dropping games, made for phones. A toy-like hen lays eggs that burst, blowing up hay bales and chasing off crows, mice, foxes, hedgehogs, moles, rabbits, owls and skunks, each with its own trick. Pick one of three upgrade cards after each field, face wind, ice and night chapters with giant bosses, and unlock pirate, ninja, astronaut and rooster hens with golden corn. Clay-look farm from above, with a simple flat view for slower phones, played by dragging and tapping.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!--STIL-->
+</head>
+<body>
+<canvas id="cv3" aria-hidden="true"></canvas>
+<div id="app">
+<div id="hud">
+  <div class="chip" aria-label="Can"><svg viewBox="0 0 24 24"><path d="M12 21S2.500 14.800 2.500 8.500A5.200 5.200 0 0 1 12 5.600a5.200 5.200 0 0 1 9.500 2.900C21.500 14.800 12 21 12 21z"/></svg><b id="lives">3</b></div>
+  <div class="chip">Tarla<b id="lvl">1</b></div>
+  <div class="chip">Puan<b id="score">0</b></div>
+  <div class="chip">Rekor<b id="best">0</b></div>
+</div>
+<div id="tools">
+  <button id="full" aria-label="Tam ekran"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <button id="snd" aria-label="Ses" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="wave" d="M17 9l4 6M21 9l-4 6"/></svg></button>
+  <button id="pause" aria-label="Duraklat"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+</div>
+<div id="stage"><div id="box"><canvas id="cv" aria-label="Oyun alanı"></canvas>
+  <div id="veil"><h1 id="vt">Mısır patlat 3D</h1><canvas id="cast" width="828" height="156"></canvas><p id="vp"></p><div id="goals" hidden></div><div id="list" hidden></div><div id="cards" hidden></div><div id="hens" hidden></div><canvas id="show" width="600" height="440" hidden></canvas><button id="go">Başla</button><div id="more"><button id="prev" aria-label="Önceki tarlalar" hidden>‹</button><button id="next" aria-label="Sonraki tarlalar" hidden>›</button><button id="again" hidden>Baştan başla</button><button id="fields" hidden>Tarlalar</button><button id="coop" hidden></button><button id="sens" hidden></button><button id="view" hidden></button></div></div>
+</div></div>
+<div id="pow"><span class="chip"><b id="pb">1</b>yumurta</span><span class="chip"><b id="pr">1</b>menzil</span><span class="chip"><b id="ps">1</b>hız</span><span class="chip" id="pk" hidden><b>✓</b>tekme</span></div>
+</div>
+<!--KOD-->
+</body>
+</html>
