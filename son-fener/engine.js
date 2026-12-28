@@ -99,7 +99,10 @@ const Engine = (() => {
   // Kışla askerleri
   function muster(g, i) {
     const t = g.towers[i], s = spec(t), [sx, sy] = D.levels[g.li].spots[i], { pts } = path(g.li);
-    const c = pts.reduce((a, b) => hyp(b.x - sx, b.y - sy) < hyp(a.x - sx, a.y - sy) ? b : a), k = (1 + 0.5 * has(g, 'asker1')) * (good(g, i, 'kisla') ? 1.4 : 1);
+    const far = p => hyp(p.x - sx, p.y - sy), lim = Math.max(Math.min(...pts.map(far)) + 12, D.levels[g.li].spots[i][2] === 'on' ? 125 : 0);
+    // İki yol arasındaki kışla, düşmanın ilk geçtiği yolu tutar
+    let n0 = pts.findIndex(p => far(p) <= lim); while (pts[n0 + 1] && far(pts[n0 + 1]) < far(pts[n0])) n0++;
+    const c = pts[n0], k = (1 + 0.5 * has(g, 'asker1')) * (good(g, i, 'kisla') ? 1.4 : 1);
     t.men = Array.from({ length: s.n }, (_, n) => {
       const p = at(g.li, c.d + (n - (s.n - 1) / 2) * 19), o = t.men && t.men[n];
       return { d: c.d + (n - (s.n - 1) / 2) * 19, hx: p.x, hy: p.y, x: o ? o.x : sx, y: o ? o.y : sy + 12, hp: s.hp * k, max: s.hp * k, dead: 0, cd: n * 0.25, n: 0, dx: 0, dy: -1, w: n, tg: 0 };
@@ -294,8 +297,14 @@ const Engine = (() => {
         if (e.dig > 0) { if ((e.dig -= dt) <= 0) { e.dig = 0; e.digCd = 4; g.ev.push({ k: 'cik', x: e.x, y: e.y }); } }
         else if ((e.digCd = (e.digCd || 0) - dt) <= 0 && units.some(u => u.hp > 0 && hyp(e.x - u.x, e.y - u.y) < 44)) { e.dig = 1.7; g.ev.push({ k: 'kaz', x: e.x, y: e.y }); }
       }
-      const u = !S.fly && !(e.dig > 0) && units.find(u => u.hp > 0 && u.n < (u.cap || 0) && hyp(e.x - u.x, e.y - u.y) < (u.tg === e.id ? 30 : 15) + S.r);
+      if (e.yar > 0) e.yar -= dt;
+      const u = !S.fly && !(e.dig > 0) && !(e.yar > 0) && units.find(u => u.hp > 0 && u.n < (u.cap || 0) && hyp(e.x - u.x, e.y - u.y) < (u.tg === e.id ? 30 : 15) + S.r);
       if (u) {
+        if (S.yar && (e.tut = (e.tut || 0) + dt) > S.yar[0]) { // iri düşman yeri sarsıp askerleri yarar
+          e.tut = 0; e.yar = S.yar[1]; g.ev.push({ k: 'sars', x: e.x, y: e.y, type: e.type });
+          for (const q of units) if (q.hp > 0 && hyp(q.x - e.x, q.y - e.y) < 55) { q.hp -= S.yar[2] * (1 + 0.25 * g.li); q.hurt = 0.25; q.tg = 0; if (q.hp <= 0) { q.hp = 0; q.dead = q === H ? hd.revive : D.soldier.respawn; g.ev.push({ k: 'fall', x: q.x, y: q.y, hero: q === H }); } }
+          continue;
+        }
         u.n++; e.held = true; e.dx = u.x - e.x; e.dy = u.y - e.y; e.ac = (e.ac ?? 0.45) - dt;
         if (e.ac <= 0) { // tek tek, hissedilen vuruşlar
           e.ac = e.type === 'boss' ? 1.7 : 1.1; e.bites = (e.bites || 0) + 1; u.hp -= S.dps * e.ac * (1.15 + 0.15 * g.li); u.hurt = 0.2; g.ev.push({ k: 'bite', x: u.x, y: u.y, id: e.id, type: e.type, hero: u === H });
@@ -355,6 +364,6 @@ const Engine = (() => {
       }
     }
   }
-  return { path, at, create, spec, specAt, range, zone, good, power, options, refund, canCall, callWave, build, upgrade, sell, moveHero, meteor, isik, kasirga, pick, step, wave, choose, would, syn };
+  return { path, at, create, spec, specAt, range, zone, good, power, options, refund, canCall, callWave, build, upgrade, sell, moveHero, meteor, isik, kasirga, pick, step, wave, choose, would, syn, muster };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

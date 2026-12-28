@@ -24,6 +24,7 @@ function play(li, bot, up, seed) {
     if (bot.skills && g.enemies.length > 4) { const e = g.enemies[3]; E.meteor(g, e.x, e.y); if (g.cd.meteor < 20) E.isik(g); if (g.hero.n) E.kasirga(g); }
     E.step(g, 1 / 30); g.ev.length = 0;
   }
+  if (!g.over) console.log('BİTMEDİ', L.name, 'tohum', seed, 'dalga', g.wave, g.cleared, 'offer', !!g.offer, 'gate', !!g.gate, 'can', g.lives, JSON.stringify(g.enemies.slice(0, 5).map(e => [e.type, Math.round(e.hp), Math.round(e.max), Math.round(e.d), e.held])), g.towers.filter(Boolean).map(t => t.type + t.lvl).join());
   assert(g.over, 'bölüm bitmedi'); assert(g.gold >= 0); return g;
 }
 const bots = {

@@ -14,3 +14,9 @@ for (const id of Object.keys(D.gates)) { const g = E.create(0), G = D.gates[id];
   const n = E.wave(g).list.reduce((a, l) => a + l[1], 0); A(E.callWave(g)); A.equal(g.queue.length, n); const lv = g.towers[0].lvl, p2 = g.gold; let of = null; for (let i = 0; i < 400 && g.cleared < 1; i++) { run(g, .25); g.enemies.forEach(e => e.hp = Math.min(e.hp, 1e-9)); for (const e of g.enemies) e.hp = 0; }
   A.equal(g.cleared, 1); if (G.win === 'epic') A(g.offer.every(c => D.cards[c].epic)); if (G.win === 'terfi') A.equal(g.towers[0].lvl, lv + 1); if (G.win === 'altin') A(g.gold >= p2 + G.n); A.equal(g.mod, null); }
 console.log('kapılar tamam');
+// Kışla askerleri, kulenin yanından ilk geçen yolda düşmanı karşılamalı
+{ const kotu = []; D.levels.forEach((L, li) => L.spots.forEach(([x, y, z], i) => {
+    const g = E.create(li); g.gold = 1e4; E.build(g, i, 'kisla'); const { pts } = E.path(li), dist = p => Math.hypot(p.x - x, p.y - y), m = Math.min(...pts.map(dist)), ilk = pts.findIndex(p => dist(p) <= m + 12);
+    const son = g.towers[i].men.map(q => pts.reduce((b, p, k) => Math.hypot(p.x - q.hx, p.y - q.hy) < Math.hypot(pts[b].x - q.hx, pts[b].y - q.hy) ? k : b, 0));
+    if (Math.min(...son) > ilk + 14) kotu.push(`${L.name} ${z} ${i}`); })); console.log('geç karşılayan kışla yerleri:', kotu.length, kotu.join(', ')); A.equal(kotu.length, 0); }
+{ const g = tek('dev', g => E.build(g, 0, 'kisla'), { hp: 500 }); const d0 = 160, ev = run(g, 60); A(ev.filter(e => e.k === 'sars').length > 1); A(!g.enemies[0] || g.enemies[0].d > 400, 'dev takıldı'); console.log('dev askerleri yarıyor'); }

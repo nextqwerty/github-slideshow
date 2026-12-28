@@ -13,8 +13,8 @@ const DATA = {
     kazici:  { name: 'Kazıcı',           hp: 70,   speed: 40, gold: 11,  leak: 1,  armor: 0, dps: 9,  r: 9,  guc: 'Askerleri görünce toprağa dalıp altlarından geçer.', care: 'Mancınık toprağın altını da vurur. Arka hattı boş bırakma.' },
     bolunen: { name: 'Bölünen',          hp: 120,  speed: 28, gold: 8,   leak: 2,  armor: 0, dps: 11, r: 12, guc: 'Ölünce iki hızlı yavruya bölünür.', care: 'Alan hasarı veren kuleler yavruları birlikte ezer.' },
     yavru:   { name: 'Yavru',            hp: 40,   speed: 58, gold: 3,   leak: 1,  armor: 0, dps: 5,  r: 7 },
-    dev:     { name: 'Mezar devi',       hp: 520,  speed: 21, gold: 40,  leak: 4,  armor: 4, dps: 24, r: 15, guc: 'Çok dayanıklı ve neredeyse hiç itilmez.', care: 'Buzla yavaşlat, bütün kulelerin üstüne yüklensin.' },
-    boss:    { name: 'Kara Muhafız',     hp: 2600, speed: 16, gold: 120, leak: 20, armor: 5, dps: 40, r: 20 }
+    dev:     { name: 'Mezar devi',       hp: 520,  speed: 21, gold: 40,  leak: 4,  armor: 4, dps: 24, r: 15, yar: [6, 2, 40], guc: 'Çok dayanıklı. Bir süre tutulursa yeri sarsıp askerleri yarar.', care: 'Buzla yavaşlat, bütün kulelerin üstüne yüklensin.' },
+    boss:    { name: 'Kara Muhafız',     hp: 2600, speed: 16, gold: 120, leak: 20, armor: 5, dps: 40, r: 20, yar: [5, 3.5, 90], guc: 'Askerler onu uzun süre tutamaz, yeri sarsıp yürür.', care: 'Her hatta güçlü kule bulunsun, Buz ve Meteoru ona sakla.' }
   },
 
   // levels: ilk iki rütbe. branches: Usta rütbesindeki iki yol
@@ -155,7 +155,7 @@ const DATA = {
       outro: [['zuhre','Bak! Işığı görenler geri dönüyor. Külköy yeniden köy oldu.'],
               ['toprak','İskeletlerin zırhında eski kalenin mührü var. Bu mührü tanıyorum…']] },
     { id: 'orman', name: 'Fısıltı Ormanı', ground: '#4f9a72', ground2: '#3f8564', road: '#c9a583', edge: '#8c6a52',
-      gold: 200, lives: 15, hpMul: 2.3, grow: 0.38,
+      gold: 200, lives: 15, hpMul: 2.3, grow: 0.32,
       path: [[200,-40],[200,70],[60,70],[60,190],[340,190],[340,310],[60,310],[60,430],[340,430],[340,540],[200,540],[200,590]],
       spots: [[125,130,'on'],[205,130,'on'],[285,130,'on'],[120,250,'orta'],[200,250,'orta'],[280,250,'orta'],[150,370,'orta'],[250,370,'orta'],[130,485,'arka'],[210,485,'arka'],[290,485,'arka']],
       waves: [

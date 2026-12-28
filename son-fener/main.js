@@ -234,7 +234,7 @@ let glowTex; function Savas0() { const k = new Kisi('sovalye', .8); k.play('2H_M
 
 function boot(s) {
   if (!s?.g) try { s = { g: JSON.parse(localStorage.getItem(SK)) }; } catch {}
-  if (s?.g?.v === 5 && !s.g.over) { g = s.g; enter(); pause(); } else { goMap(); if (!save.stars.some(Boolean) && !save.seen3d.giris) { $('harita').hidden = true; say(D.open, () => { save.seen3d.giris = true; store(); $('harita').hidden = false; }); } }
+  if (s?.g?.v === 5 && !s.g.over) { g = s.g; g.towers.forEach((t, i) => t?.men && E.muster(g, i)); enter(); pause(); } else { goMap(); if (!save.stars.some(Boolean) && !save.seen3d.giris) { $('harita').hidden = true; say(D.open, () => { save.seen3d.giris = true; store(); $('harita').hidden = false; }); } }
   $('yukle').remove(); resize(); requestAnimationFrame(frame);
 }
 try {
