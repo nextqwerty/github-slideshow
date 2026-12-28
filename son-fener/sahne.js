@@ -5,7 +5,8 @@ import { Efekt } from './efekt.js';
 const D = DATA, E = Engine, U = 20; // 20 oyun birimi = 1 metre
 export const wx = x => (x - 200) / U, wz = y => (y - 320) / U;
 const rng = s => () => ((s = Math.imul(s ^ (s >>> 15), 2246822507) + 0x6d2b79f5 | 0) >>> 0) / 4294967296, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-const BOY = { kemik: .86, tazi: .84, zirhli: 1.02, hayalet: .88, dev: 1.55, boss: 2 }, MODEL = { boss: 'zirhli', dev: 'kemik' }, RENK = { okcu: '#ffe9b0', top: '#ff9a4a', buz: '#7fe3ff', buyu: '#ff6fd0', kisla: '#8fd0ff' };
+const BOY = { kemik: .86, tazi: .84, zirhli: 1.02, hayalet: .88, dev: 1.55, boss: 2, kalkan: .95, sifaci: .95, kazici: .92, bolunen: 1.2, yavru: .58 }, MODEL = { boss: 'zirhli', dev: 'kemik', kalkan: 'zirhli', sifaci: 'hayalet', kazici: 'tazi', bolunen: 'kemik', yavru: 'tazi' },
+  TEN = { kalkan: ['#9cc4ff', '#0a2a60'], sifaci: ['#b6ff9a', '#1c5a10'], kazici: ['#d8a878', '#3a1c06'], bolunen: ['#d9a4ff', '#3c0f5c'], yavru: ['#d9a4ff', '#3c0f5c'] }, RENK = { okcu: '#ffe9b0', top: '#ff9a4a', buz: '#7fe3ff', buyu: '#ff6fd0', kisla: '#8fd0ff' };
 const HAVA = [ // karanlık, gündoğumu
   { sky: '#8fa6ff', gnd: '#6a5a78', hi: 2.1, sun: '#ffd9c4', si: 2.1, fog: '#41538f' },
   { sky: '#d6ecff', gnd: '#b89868', hi: 2.3, sun: '#ffe2a6', si: 3.6, fog: '#a9dcf0' }].map(h => ({ ...h, sky: new T.Color(h.sky), gnd: new T.Color(h.gnd), sun: new T.Color(h.sun), fog: new T.Color(h.fog) }));
@@ -103,7 +104,10 @@ export class Savas {
 
   enemy(e) {
     const c = (this.free[e.type] ||= []).pop() || new Kisi(MODEL[e.type] || e.type, BOY[e.type], true); c.type = e.type; c.o.visible = true; c.dieT = 0; c.o.scale.setScalar(1); this.s.add(c.o); c.state = '';
-    const m = c.mat; m.color.set(e.type === 'boss' ? '#b98a9c' : e.type === 'hayalet' ? '#a8ffe8' : '#fff'); if (e.type === 'hayalet') { m.transparent = true; m.opacity = .8; m.emissive.set('#0c6a5a'); } if (e.type === 'dev') m.emissive.set('#1d3a12'); if (e.type === 'boss') { m.emissive.set('#3a0510'); c.mesh.material[1].color.set('#ff3a2a'); } m.em0 = m.emissive.clone(); return c;
+    const m = c.mat; m.color.set(e.type === 'boss' ? '#b98a9c' : e.type === 'hayalet' ? '#a8ffe8' : '#fff'); if (e.type === 'hayalet') { m.transparent = true; m.opacity = .8; m.emissive.set('#0c6a5a'); } if (e.type === 'dev') m.emissive.set('#1d3a12'); if (e.type === 'boss') { m.emissive.set('#3a0510'); c.mesh.material[1].color.set('#ff3a2a'); } if (TEN[e.type]) { m.color.set(TEN[e.type][0]); m.emissive.set(TEN[e.type][1]); }
+    if (e.type === 'kalkan' && !c.ek) { const a = c.ek = new T.Mesh(new T.CylinderGeometry(.52, .52, .1, 6).rotateX(Math.PI / 2), new T.MeshLambertMaterial({ color: '#3f7fe0', emissive: '#153a80', flatShading: true })), b = new T.Mesh(new T.CylinderGeometry(.2, .26, .1, 6).rotateX(Math.PI / 2), new T.MeshLambertMaterial({ color: '#ffd34d', emissive: '#7a5200' })); b.position.z = .08; a.add(b); a.position.set(0, .8, .62); a.castShadow = true; c.o.add(a); }
+    if (e.type === 'sifaci' && !c.ek) { c.ek = this.orb(c.o, 2.3, '#7dff5a', 1.1); } if (e.type === 'bolunen' && !c.ek) c.ek = this.orb(c.o, .9, '#b45cff', 1.5);
+    m.em0 = m.emissive.clone(); return c;
   }
   soldiers(g) {
     const live = new Set(), dt = this.dt;
@@ -131,10 +135,14 @@ export class Savas {
       if (q.type === 'top') { w.o.rotation.y += (Math.atan2(q.dx, q.dy) - w.o.rotation.y) * Math.min(1, dt * 8); w.kick = shot ? 1 : Math.max(0, (w.kick || 0) - dt * 4); w.o.children[0].rotation.x = -w.kick * .12; }
       if (w.ice) { w.ice.rotation.y += dt * 1.4; w.ice.position.y = w.top + .55 + Math.sin(t * 2 + i) * .1; } if (w.orb) w.orb.scale.setScalar(w.orb.s * (1 + Math.sin(t * 5 + i) * .1 + (shot ? .8 : 0)));
     });
+    // Birleşim hatları
+    const lk = g.links.map(l => l.join()).join(); if (lk !== this.lk) { this.lk = lk; for (const m of this.lines ||= []) { this.s.remove(m); m.geometry.dispose(); m.material.dispose(); } this.lines = g.links.map(([i, j, id]) => { const a = this.pads[i].position, b = this.pads[j].position, d = a.distanceTo(b), m = new T.Mesh(new T.PlaneGeometry(d - 2, .34).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: D.combos[id].color, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); m.position.copy(a).lerp(b, .5).y = .2; m.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x); m.a = a; m.b = b; m.c = D.combos[id].color; this.s.add(m); return m; }); }
+    for (const m of this.lines) { m.material.opacity = .5 + Math.sin(t * 4) * .22; if (Math.random() < dt * 5) { const k = Math.random(); fx.glow(m.a.x + (m.b.x - m.a.x) * k, .3, m.a.z + (m.b.z - m.a.z) * k, .55, m.c, .5, .3, 1.2); } }
     // Düşmanlar
     const ids = new Set();
     for (const e of g.enemies) {
-      ids.add(e.id); let c = this.en.get(e.id); if (!c) this.en.set(e.id, c = this.enemy(e)); const S = D.enemies[e.type], p = this.put(e.x + (e.held ? 0 : e.off * .9), e.y + e.off * .9); if (S.fly) p.y += .85 + Math.sin(t * 3 + e.id) * .18; c.o.position.copy(p); c.face(e.dx, e.dy, dt);
+      ids.add(e.id); let c = this.en.get(e.id); if (!c) this.en.set(e.id, c = this.enemy(e)); const S = D.enemies[e.type], p = this.put(e.x + (e.held ? 0 : e.off * .9), e.y + e.off * .9); if (S.fly) p.y += .85 + Math.sin(t * 3 + e.id) * .18; c.dy = (c.dy || 0) + ((e.dig > 0 ? -1.9 : 0) - (c.dy || 0)) * Math.min(1, dt * 9); p.y += c.dy; if (e.dig > 0) for (let i = 0; i < 2; i++) if (Math.random() < dt * 26) fx.bit(p.x + Math.random() * .5 - .25, .1, p.z + Math.random() * .4 - .2, Math.random() - .5, 2.4, Math.random() - .5, i ? this.L.edge : this.L.road, 1.7, .5, 6);
+      c.o.position.copy(p); c.face(e.dx, e.dy, dt); if (c.ek?.s) c.ek.scale.setScalar(c.ek.s * (1 + Math.sin(t * 5 + e.id) * .16)); if (c.ek && e.type === 'kalkan') c.ek.position.z = .62 - Math.max(0, (c.vur = (c.vur || 0) - dt * 5)) * .2;
       if (e.spawn > 0) { if (S.fly) { c.play('Spellcasting'); c.o.scale.setScalar(1 - e.spawn); } else c.play('Spawn_Ground_Skeletons', { once: true, speed: e.type === 'boss' ? 1.8 : 3.5, fade: 0 }); }
       else {
         c.o.scale.setScalar(1); const boss = e.type === 'boss', slow = e.slowT > 0 ? 1 - e.slow : 1, go = !e.held && !(e.stun > 0) && !(e.gloat > 0) && !(e.kb > 0);
@@ -185,6 +193,10 @@ export class Savas {
         else if (e.type === 'buz') { fx.ring(p.x, p.y + .1, p.z, e.r / U, '#58cfff', .4, true); fx.burst(p.x, p.y + .5, p.z, 8, ['#d8fbff', '#7fe3ff'], { v: 2.6, up: 3 }); } else fx.glow(p.x, p.y + .7, p.z, .8, '#ffe9b0', .12); break;
       case 'bolt': { const w = this.tw[e.i]; if (!w) break; let a = new T.Vector3(w.o.position.x, w.o.position.y + w.top, w.o.position.z); e.pts.forEach(([x, y, f]) => { const b = this.put(x, y); b.y += f ? 1.5 : .7; if (e.beam) { fx.beam(a, b, .42, '#ffb52e', .3); fx.beam(a, b, .16, '#fff', .24); } else fx.bolt(a, b, '#ff4fc3'); fx.glow(b.x, b.y, b.z, e.beam ? 2.6 : 1.7, e.beam ? '#ffc84d' : '#ff6fd0', .25); a = b; }); break; }
       case 'gor': num('!', { c: e.hero ? '#ffe28a' : '#ff6a4d', z: 28, l: .6 }); break;
+      case 'birles': { const a = this.pads[e.i].position, b = this.pads[e.j].position, col = D.combos[e.id].color, u = a.clone().setY(1.6), w = b.clone().setY(1.6); fx.bolt(u, w, col); fx.beam(u, w, .3, col, .5); for (const q of [a, b]) { fx.ring(q.x, .2, q.z, 2.3, col, .7); fx.glow(q.x, 1.6, q.z, 3.4, col, .5); fx.burst(q.x, 1.2, q.z, 16, [col, '#fff'], { v: 4, up: 5 }); } this.shake = Math.max(this.shake, .3); break; }
+      case 'sek': { const c = [...this.en.values()].find(c => c.type === 'kalkan' && c.p && Math.hypot(c.p.x - p.x, c.p.z - p.z) < .8); if (c) c.vur = 1; fx.burst(p.x, p.y + .9, p.z, 4, ['#cfe4ff', '#ffd34d'], { v: 4, up: 2, life: .25 }); break; }
+      case 'sifa': fx.ring(p.x, p.y + .1, p.z, e.r / U, '#7dff5a', .6); fx.glow(p.x, p.y + 1.4, p.z, 2.6, '#7dff5a', .4); for (const q of g.enemies) if (q.id !== e.id && Math.hypot(q.x - e.x, q.y - e.y) < e.r) { const a = this.put(q.x, q.y); fx.glow(a.x, a.y + .6, a.z, .8, '#7dff5a', .7, .2, 2); } num('+', { c: '#8dff6a', z: 26, l: .8 }); break;
+      case 'kaz': case 'cik': fx.burst(p.x, .1, p.z, 18, [this.L.edge, this.L.road, '#5a4636'], { v: 3, up: 5 }); fx.ring(p.x, .1, p.z, 1.2, this.L.edge, .4); break;
       case 'bite': fx.burst(p.x, p.y + .9, p.z, 5, ['#ff5a3a', '#ffd0b0'], { v: 2.4, up: 2, life: .3 }); if (e.type === 'boss') this.shake = Math.max(this.shake, .5); break;
       case 'slash': fx.arc(wx(e.ux), .95, wz(e.uy), e.x - e.ux, e.y - e.uy, e.big ? 2.5 : e.hero ? 1.75 : 1.15, e.big ? '#ffd23f' : e.hero ? '#fff2c0' : '#cfe4ff', e.big ? .3 : .18); if (e.big) { fx.ring(p.x, p.y + .1, p.z, 2, '#ffd23f', .3); this.stop = .045; this.shake = Math.max(this.shake, .35); } if (e.hero) { fx.glow(p.x, p.y + .7, p.z, 1.3, '#fff0c0', .14); fx.burst(p.x, p.y + .6, p.z, 4, ['#fff', '#ffd23f'], { v: 3, up: 2, life: .3 }); } break;
       case 'kasirga': fx.ring(p.x, p.y + .3, p.z, e.r / U, '#ffe28a', .45); fx.ring(p.x, p.y + .2, p.z, e.r / U * .8, '#ffb347', .55, true); for (let i = 0; i < 34; i++) { const a = i / 34 * 6.3; fx.bit(p.x + Math.cos(a), p.y + .5, p.z + Math.sin(a), Math.cos(a + 1.1) * 7, 2 + Math.random() * 2, Math.sin(a + 1.1) * 7, i % 2 ? '#ffe28a' : '#fff', 1.3, .5, 4); } this.shake = .45; break;

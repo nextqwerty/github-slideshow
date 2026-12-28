@@ -9,6 +9,7 @@ Dikey telefon ekranı için 3D fantastik kule savunma oyunu. Derleme gerekmez; b
 - `main.js`: ekranlar, kamera, dokunma, kayıt
 - `test/denge.js`: farklı oyuncu tiplerini canlandırıp dengeyi ölçer (`node test/denge.js`)
 - `test/hareket.js`: kahramanın ve askerlerin boş durmadığını denetler
+- `test/kurallar.js`: özel düşman, birleşim ve kapı kurallarını denetler
 - `arac/`: modelleri küçülten ve `lib/three.js` paketini üreten betikler
 
 ## Kullanılan hazır parçalar

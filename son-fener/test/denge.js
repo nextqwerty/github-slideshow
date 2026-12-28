@@ -12,7 +12,8 @@ function play(li, bot, up, seed) {
   const cover = L.spots.map(([x, y], i) => [i, pts.filter(p => Math.hypot(p.x - x, p.y - y) < 95).length]).sort((a, b) => b[1] - a[1]).map(a => a[0]);
   let n = 0; const hp = E.at(li, len * 0.55); if (bot.hero) E.moveHero(g, hp.x, hp.y);
   while (!g.over && g.t < 1800) {
-    if (g.offer) { assert(g.offer.length === 3 && new Set(g.offer).size === 3); E.pick(g, seed % 3); }
+    if (g.offer) { assert(g.offer.length && new Set(g.offer).size === g.offer.length); E.pick(g, seed % 3); }
+    if (g.gate) E.choose(g, bot.early || !bot.hero ? 0 : seed % 2);
     if (bot.order) {
       const free = cover.filter(i => !g.towers[i]), built = g.towers.filter(Boolean).length;
       if (free.length && built < bot.max) { const ty = bot.order[n % bot.order.length], i = (bot.zone && free.find(i => E.good(g, i, ty))) ?? free[0]; if (E.build(g, i, ty)) n++; }
