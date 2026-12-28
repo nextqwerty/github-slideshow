@@ -6,15 +6,17 @@ const Engine = (() => {
 
   function path(li) {
     if (paths[li]) return paths[li];
-    const p = D.levels[li].path, pts = [];
-    for (let i = 0; i < p.length - 1; i++) {
-      const a = p[i - 1] || p[i], b = p[i], c = p[i + 1], d = p[i + 2] || c;
-      for (let k = 0; k < 16; k++) {
-        const t = k / 16, f = j => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t);
-        pts.push({ x: f(0), y: f(1) });
-      }
+    const p = D.levels[li].path, pts = [], R = 20; // düz çizgiler, yuvarlatılmış köşeler
+    let from = p[0];
+    for (let i = 1; i < p.length; i++) {
+      const b = p[i], c = p[i + 1], m = hyp(b[0] - p[i - 1][0], b[1] - p[i - 1][1]), ux = (b[0] - p[i - 1][0]) / m, uy = (b[1] - p[i - 1][1]) / m, r = c ? R : 0;
+      const to = [b[0] - ux * r, b[1] - uy * r], n = Math.max(1, Math.round(hyp(to[0] - from[0], to[1] - from[1]) / 9));
+      for (let k = 0; k < n; k++) pts.push({ x: from[0] + (to[0] - from[0]) * k / n, y: from[1] + (to[1] - from[1]) * k / n });
+      if (!c) { pts.push({ x: b[0], y: b[1] }); break; }
+      const q = hyp(c[0] - b[0], c[1] - b[1]), out = [b[0] + (c[0] - b[0]) / q * R, b[1] + (c[1] - b[1]) / q * R];
+      for (let k = 0; k < 5; k++) { const t = k / 5, f = j => (1 - t) * (1 - t) * to[j] + 2 * t * (1 - t) * b[j] + t * t * out[j]; pts.push({ x: f(0), y: f(1) }); }
+      from = out;
     }
-    const e = p[p.length - 1]; pts.push({ x: e[0], y: e[1] });
     pts[0].d = 0;
     for (let i = 1; i < pts.length; i++) pts[i].d = pts[i - 1].d + hyp(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
     return paths[li] = { pts, len: pts[pts.length - 1].d - 14, start: pts.find(q => q.y > 6).d };
@@ -32,14 +34,17 @@ const Engine = (() => {
   function create(li, up = {}, seed = 1) {
     const L = D.levels[li], h = D.hero, k = 1 + 0.12 * (up.talim || 0), lives = L.lives + 2 * (up.sur || 0);
     const hp = h.hp * k, e = L.path[L.path.length - 1], x = e[0] - 42, y = e[1] + 18;
-    return { li, t: 0, gold: L.gold + 15 * (up.hazine || 0), lives, maxLives: lives, wave: 0, cleared: 0, next: null, over: null, rs: seed >>> 0,
+    return { v: 3, li, t: 0, gold: L.gold + 15 * (up.hazine || 0), lives, maxLives: lives, wave: 0, cleared: 0, next: null, over: null, rs: seed >>> 0,
       dmgMul: 1 + 0.06 * (up.celik || 0), queue: [], enemies: [], shots: [], pend: [], ev: [], id: 1, kills: 0, combo: 0, comboT: 0, best: 0,
       cards: {}, offer: null, towers: L.spots.map(() => null), cd: { kasirga: 0, meteor: 0, isik: 0 },
-      hero: { x, y, tx: x, ty: y, hp, max: hp, dmg: h.dmg * k, cd: 0, dead: 0, dx: 0, dy: 1, lvl: 1, xp: 0, n: 0 } };
+      hero: { x, y, ...(p => ({ tx: p.x, ty: p.y, go: true }))(at(li, path(li).len * 0.5)), hp, max: hp, dmg: h.dmg * k, cd: 0, dead: 0, dx: 0, dy: 1, lvl: 1, xp: 0, n: 0 } };
   }
 
   const spec = t => t.branch != null ? D.towers[t.type].branches[t.branch] : D.towers[t.type].levels[t.lvl];
   const range = (g, t) => spec(t).range * (t.type === 'kisla' ? 1 : 1 + 0.12 * has(g, 'menzil'));
+  const zone = (g, i) => D.zones[D.levels[g.li].spots[i][2]];
+  const good = (g, i, type) => zone(g, i).iyi.includes(type);
+  const power = (g, i) => g.towers[i] && good(g, i, g.towers[i].type) ? 1.3 : 1;
   const canCall = g => !g.over && !g.offer && !g.queue.length && g.wave < D.levels[g.li].waves.length;
 
   function callWave(g) {
@@ -56,10 +61,10 @@ const Engine = (() => {
   // Kışla askerleri
   function muster(g, i) {
     const t = g.towers[i], s = spec(t), [sx, sy] = D.levels[g.li].spots[i], { pts } = path(g.li);
-    const c = pts.reduce((a, b) => hyp(b.x - sx, b.y - sy) < hyp(a.x - sx, a.y - sy) ? b : a), k = 1 + 0.5 * has(g, 'asker1');
+    const c = pts.reduce((a, b) => hyp(b.x - sx, b.y - sy) < hyp(a.x - sx, a.y - sy) ? b : a), k = (1 + 0.5 * has(g, 'asker1')) * (good(g, i, 'kisla') ? 1.4 : 1);
     t.men = Array.from({ length: s.n }, (_, n) => {
       const p = at(g.li, c.d + (n - (s.n - 1) / 2) * 19), o = t.men && t.men[n];
-      return { hx: p.x, hy: p.y, x: o ? o.x : sx, y: o ? o.y : sy + 12, hp: s.hp * k, max: s.hp * k, dead: 0, cd: 0, n: 0, dx: 0, dy: -1 };
+      return { d: c.d + (n - (s.n - 1) / 2) * 19, hx: p.x, hy: p.y, x: o ? o.x : sx, y: o ? o.y : sy + 12, hp: s.hp * k, max: s.hp * k, dead: 0, cd: n * 0.25, n: 0, dx: 0, dy: -1, w: n, tg: 0 };
     });
   }
   function build(g, i, type) {
@@ -83,7 +88,7 @@ const Engine = (() => {
   }
   const refund = t => Math.floor(t.spent * 0.7);
   function sell(g, i) { const t = g.towers[i]; if (!t) return; g.gold += refund(t); g.towers[i] = null; g.ev.push({ k: 'sell', i }); }
-  function moveHero(g, x, y) { if (g.hero.dead) return false; g.hero.tx = Math.max(8, Math.min(D.W - 8, x)); g.hero.ty = Math.max(16, Math.min(D.H - 30, y)); return true; }
+  function moveHero(g, x, y) { if (g.hero.dead) return false; g.hero.tx = Math.max(8, Math.min(D.W - 8, x)); g.hero.ty = Math.max(16, Math.min(D.H - 30, y)); g.hero.go = true; g.hero.tg = 0; g.hero.w = 0; return true; }
 
   // Yetenekler
   const cool = (g, k) => { g.cd[k] = D.skills[k].cd * Math.pow(0.7, has(g, 'zaman')); };
@@ -104,7 +109,7 @@ const Engine = (() => {
   function kasirga(g) {
     const H = g.hero, s = D.skills.kasirga; if (g.cd.kasirga > 0 || g.over || H.dead) return false;
     cool(g, 'kasirga'); H.spin = 0.7;
-    for (const e of g.enemies) if (!e.spawn && hyp(e.x - H.x, e.y - H.y) < s.radius) { hurt(g, e, heroDmg(g) * s.mul, { hero: true }); e.stun = Math.max(e.stun, 0.5); }
+    for (const e of g.enemies) if (!e.spawn && hyp(e.x - H.x, e.y - H.y) < s.radius) { hurt(g, e, heroDmg(g) * s.mul, { hero: true, kb: 150, from: H }); e.stun = Math.max(e.stun, 0.5); }
     g.ev.push({ k: 'kasirga', x: H.x, y: H.y, r: s.radius }); return true;
   }
   const heroDmg = g => g.hero.dmg * (1 + 0.15 * (g.hero.lvl - 1)) * (1 + 0.4 * has(g, 'kahr1'));
@@ -117,12 +122,13 @@ const Engine = (() => {
     if (e.slowT > 0 || e.stun > 0) dmg *= 1 + 0.35 * has(g, 'kiril');
     const crit = (o.type || o.hero) && rnd(g) < 0.05 + 0.12 * has(g, 'kritik'); if (crit) dmg *= 2.2;
     const real = Math.max(dmg * 0.3, dmg - (o.pierce ? 0 : S.armor));
+    if (o.from) { e.hx = e.x - o.from.x; e.hy = e.y - o.from.y; } if (o.kb && e.type !== 'boss') e.kb = Math.max(e.kb || 0, o.kb * (e.type === 'zirhli' ? 0.5 : 1));
     e.hp -= real; if (!o.quiet) { e.hit = 0.12; g.ev.push({ k: 'dmg', x: e.x, y: e.y, n: Math.round(real), crit, id: e.id }); }
     if (e.hp > 0) return;
     let v = Math.round(S.gold * (1 + 0.3 * has(g, 'ganimet')));
     g.kills++; g.combo = g.comboT > 0 ? g.combo + 1 : 1; g.comboT = 1.3; g.best = Math.max(g.best, g.combo);
     if (g.combo % 5 === 0) { g.gold += g.combo; g.ev.push({ k: 'combo', n: g.combo }); }
-    g.gold += v; g.ev.push({ k: 'die', x: e.x, y: e.y, n: v, type: e.type, id: e.id });
+    g.gold += v; g.ev.push({ k: 'die', x: e.x, y: e.y, n: v, type: e.type, id: e.id, hx: e.hx || 0, hy: e.hy || 0, big: !!(o.kb || crit || o.splash) });
     const H = g.hero; H.xp += S.gold / 6;
     while (H.lvl <= D.hero.xp.length && H.xp >= D.hero.xp[H.lvl - 1]) { H.lvl++; H.max *= 1.15; H.hp = H.max; g.ev.push({ k: 'level', n: H.lvl, x: H.x, y: H.y }); }
     if (has(g, 'patla') && !o.chain) {
@@ -133,8 +139,8 @@ const Engine = (() => {
   function impact(g, s, x, y, e) {
     const list = s.splash ? g.enemies.filter(o => !o.spawn && hyp(o.x - x, o.y - y) < s.splash && !(s.ground && D.enemies[o.type].fly)) : e ? [e] : [];
     for (const o of list) {
-      hurt(g, o, s.dmg, s);
-      if (s.slow) { const v = o.type === 'boss' ? s.slow * 0.5 : s.slow; if (o.slowT <= 0 || v >= o.slow) o.slow = v; o.slowT = 1.6; }
+      hurt(g, o, s.dmg, { ...s, kb: s.ground ? 110 : 0, from: s.ground ? { x, y: y + 1 } : { x: s.sx, y: s.sy } });
+      if (s.slow) { const v = o.type === 'boss' ? s.slow * 0.5 : s.slow; if (o.slowT <= 0 || v >= o.slow) o.slow = v; o.slowT = 1.6 * (s.pow || 1); }
       if (s.stun && o.type !== 'boss') o.stun = Math.max(o.stun, s.stun);
       if (s.burn) { o.burn = s.burn; o.burnT = 3; }
     }
@@ -161,10 +167,20 @@ const Engine = (() => {
     g.ev.push({ k: 'card', id }); return true;
   }
 
-  function fight(g, u, dmg, reach, rate, dt, o) { // birim en öndeki yakın düşmana vurur
-    u.cd -= dt; if (u.cd > 0) return;
-    const e = g.enemies.filter(q => q.hp > 0 && !q.spawn && (!D.enemies[q.type].fly || o.hero) && hyp(q.x - u.x, q.y - u.y) < reach + D.enemies[q.type].r).sort((a, b) => b.held - a.held || b.d - a.d)[0];
-    if (!e) return; u.cd = rate; u.dx = e.x - u.x; u.dy = e.y - u.y; u.hits = (u.hits || 0) + 1; hurt(g, e, dmg, o); g.ev.push({ k: 'slash', x: e.x, y: e.y, hero: o.hero }); return e;
+  // Asker ve kahraman aklı: gözüne kestirdiği düşmana koşar, yoksa yerinde devriye gezer
+  function brain(g, u, px, py, S, hero) {
+    const ok = e => e && e.hp > 0 && !e.spawn && (hero || !D.enemies[e.type].fly) && hyp(e.x - px, e.y - py) < S.aggro;
+    let e = u.tg && g.enemies.find(q => q.id === u.tg); if (e && !ok(e)) e = null;
+    if (!e) {
+      let best = 1e9; for (const q of g.enemies) if (ok(q)) { const s = hyp(q.x - u.x, q.y - u.y) + (q.eng || 0) * 34 + (D.enemies[q.type].fly ? 40 : 0); if (s < best) { best = s; e = q; } }
+      if (e && !u.tg) g.ev.push({ k: 'gor', x: u.x, y: u.y, hero });
+    }
+    u.tg = e ? e.id : 0; if (e) e.eng = (e.eng || 0) + 1; return e;
+  }
+  function swing(g, u, e, dmg, rate, o) {
+    u.cd = rate; u.dx = e.x - u.x; u.dy = e.y - u.y; u.hits = (u.hits || 0) + 1; const big = o.hero && u.hits % 3 === 0;
+    for (const q of big ? g.enemies.filter(q => !q.spawn && hyp(q.x - u.x, q.y - u.y) < 46) : [e]) hurt(g, q, dmg * (big ? 1.5 : 1), { ...o, from: u, kb: big ? 120 : o.hero ? 45 : 25 });
+    g.ev.push({ k: 'slash', x: e.x, y: e.y, ux: u.x, uy: u.y, hero: o.hero, big });
   }
   function walk(u, tx, ty, v, dt) {
     const dx = tx - u.x, dy = ty - u.y, m = hyp(dx, dy); if (m < 2) return u.moving = false;
@@ -179,7 +195,7 @@ const Engine = (() => {
     if (g.next != null && (g.next -= dt) <= 0) { g.next = 0; callWave(g); }
     while (g.queue.length && g.queue[0].at <= g.t) {
       const { type, from, w } = g.queue.shift(), hp = D.enemies[type].hp * L.hpMul, d = from ? from * P.len : P.start, id = g.id++;
-      g.enemies.push({ id, type, w, hp, max: hp, d, ...at(g.li, d), slow: 0, slowT: 0, stun: 0, burn: 0, burnT: 0, hit: 0, off: (id * 7 % 11) - 5, dx: 0, dy: 1, held: false, spawn: type === 'boss' ? 2 : D.enemies[type].fly ? 0.5 : 1.0 });
+      g.enemies.push({ id, type, w, hp, max: hp, d, ...at(g.li, d), slow: 0, slowT: 0, stun: 0, burn: 0, burnT: 0, hit: 0, off: (id % 2 ? 7 : -7) + (id * 7 % 5) - 2, dx: 0, dy: 1, held: false, sp: 0.92 + (id * 13 % 9) * 0.02, spawn: type === 'boss' ? 2 : D.enemies[type].fly ? 0.5 : 1.0 });
       g.ev.push({ k: type === 'boss' ? 'boss' : 'spawn', x: g.enemies[g.enemies.length - 1].x, y: g.enemies[g.enemies.length - 1].y, mid: !!from });
     }
     for (const p of g.pend) if ((p.t -= dt) <= 0) {
@@ -190,41 +206,56 @@ const Engine = (() => {
     g.pend = g.pend.filter(p => p.t > 0);
 
     // Kahraman ve askerler
-    const units = [];
+    const units = []; for (const e of g.enemies) e.eng = 0;
     H.spin = Math.max(0, (H.spin || 0) - dt); H.moving = false;
+    const chase = (u, e, reach, v, n) => { // düşmanın çevresinde kendine yer bulur
+      const a = n * 2.1 + 0.6, r = D.enemies[e.type].r + 9, x = e.x + Math.cos(a) * r, y = e.y + Math.sin(a) * r * 0.8;
+      if (hyp(e.x - u.x, e.y - u.y) > reach + D.enemies[e.type].r) { walk(u, x, y, v, dt); return false; } u.moving = false; u.dx = e.x - u.x; u.dy = e.y - u.y; return true;
+    };
     if (H.dead > 0) {
-      if ((H.dead -= dt) <= 0) { const e = L.path[L.path.length - 1]; Object.assign(H, { dead: 0, hp: H.max, x: e[0] - 42, y: e[1] + 18, tx: e[0] - 42, ty: e[1] + 18 }); g.ev.push({ k: 'revive', x: H.x, y: H.y }); }
-    } else { walk(H, H.tx, H.ty, hd.speed, dt); H.cap = H.moving ? 0 : 3; H.n = 0; units.push(H); }
+      if ((H.dead -= dt) <= 0) { const e = L.path[L.path.length - 1]; Object.assign(H, { dead: 0, hp: H.max, x: e[0] - 42, y: e[1] + 18, go: true, tg: 0 }); g.ev.push({ k: 'revive', x: H.x, y: H.y }); }
+    } else {
+      H.cd -= dt; H.n = 0; units.push(H);
+      if (H.go) { H.go = walk(H, H.tx, H.ty, hd.speed * 1.25, dt); H.cap = 0; }
+      else { const e = brain(g, H, H.tx, H.ty, hd, true); H.cap = 2; if (e) { if (chase(H, e, hd.reach, hd.speed * 1.5, 2) && H.cd <= 0 && !H.spin) { swing(g, H, e, heroDmg(g), hd.rate, { hero: true }); if (has(g, 'vampir')) H.hp = Math.min(H.max, H.hp + 9); } } else { // nöbet noktasının çevresinde, yol boyunca devriye
+        if ((H.w = (H.w || 0) - dt) <= 0) { H.w = 1.4 + rnd(g) * 2; let b = 0, m = 1e9; for (let d = 0; d < P.len; d += 12) { const p = at(g.li, d), q = hyp(p.x - H.tx, p.y - H.ty); if (q < m) { m = q; b = d; } } const p = m < 60 ? at(g.li, Math.max(0, Math.min(P.len - 20, b + rnd(g) * 110 - 55))) : { x: H.tx + rnd(g) * 50 - 25, y: H.ty + rnd(g) * 40 - 20 }; H.wx = p.x; H.wy = p.y; }
+        walk(H, H.wx, H.wy, hd.speed * 0.55, dt); } }
+    }
     const men = [];
-    g.towers.forEach(t => t && t.men && t.men.forEach(m => {
+    g.towers.forEach((t, i) => t && t.men && t.men.forEach((m, n) => {
       m.moving = false;
-      if (m.dead > 0) { if ((m.dead -= dt) <= 0) { const i = g.towers.indexOf(t); m.dead = 0; m.hp = m.max; m.x = L.spots[i][0]; m.y = L.spots[i][1] + 12; } return; }
-      walk(m, m.hx, m.hy, 60, dt); m.cap = m.moving ? 0 : 1; m.n = 0; units.push(m); men.push([m, t]);
+      if (m.dead > 0) { if ((m.dead -= dt) <= 0) { m.dead = 0; m.hp = m.max; m.tg = 0; m.x = L.spots[i][0]; m.y = L.spots[i][1] + 12; } return; }
+      m.cd -= dt; m.cap = 1; m.n = 0; units.push(m); men.push(m); const e = brain(g, m, m.hx, m.hy, D.soldier, false), s = spec(t);
+      if (e) { if (chase(m, e, 17, D.soldier.speed * 1.5, n) && m.cd <= 0) swing(g, m, e, s.dmg * g.dmgMul * (1 + 0.5 * has(g, 'asker1')), s.rate, {}); return; }
+      if ((m.w -= dt) <= 0) { m.w = 1.3 + rnd(g) * 1.7; m.sd = -(m.sd || 1); const p = at(g.li, m.d + m.sd * (12 + rnd(g) * 14)); m.wx = p.x + rnd(g) * 16 - 8; m.wy = p.y + rnd(g) * 16 - 8; }
+      walk(m, m.wx ?? m.hx, m.wy ?? m.hy, D.soldier.speed * 0.5, dt);
     }));
 
     // Düşmanlar
     for (const e of g.enemies) {
       const S = D.enemies[e.type];
       if (e.spawn > 0) { e.spawn = Math.max(0, e.spawn - dt); continue; }
-      e.hit = Math.max(0, e.hit - dt); e.slowT -= dt; e.held = false;
+      e.hit = Math.max(0, e.hit - dt); e.slowT -= dt; e.held = false; e.rush = false;
       if (e.burnT > 0) { e.burnT -= dt; hurt(g, e, e.burn * dt, { pierce: true, quiet: true }); }
       if (e.hp <= 0) continue;
+      if (e.kb > 0) { e.d = Math.max(P.start, e.d - e.kb * dt); e.kb -= 700 * dt; const p = at(g.li, e.d); e.x = p.x; e.y = p.y; continue; }
       if (e.stun > 0) { e.stun -= dt; continue; }
-      const u = !S.fly && units.find(u => u.hp > 0 && u.n < u.cap && hyp(e.x - u.x, e.y - u.y) < 17 + S.r);
+      if (e.gloat > 0) { e.gloat -= dt; continue; }
+      const u = !S.fly && units.find(u => u.hp > 0 && u.n < (u.cap || 0) && hyp(e.x - u.x, e.y - u.y) < (u.tg === e.id ? 30 : 15) + S.r);
       if (u) {
-        u.n++; e.held = true; e.dx = u.x - e.x; e.dy = u.y - e.y; u.hp -= S.dps * dt;
-        if (u.hp <= 0) { u.hp = 0; u.dead = u === H ? hd.revive : D.soldier.respawn; g.ev.push({ k: 'fall', x: u.x, y: u.y, hero: u === H }); }
+        u.n++; e.held = true; e.dx = u.x - e.x; e.dy = u.y - e.y; e.ac = (e.ac ?? 0.45) - dt;
+        if (e.ac <= 0) { // tek tek, hissedilen vuruşlar
+          e.ac = e.type === 'boss' ? 1.7 : 1.1; e.bites = (e.bites || 0) + 1; u.hp -= S.dps * e.ac * (1.15 + 0.15 * g.li); u.hurt = 0.2; g.ev.push({ k: 'bite', x: u.x, y: u.y, id: e.id, type: e.type, hero: u === H });
+          if (u.hp <= 0) { u.hp = 0; u.tg = 0; u.dead = u === H ? hd.revive : D.soldier.respawn; e.gloat = 0.9; g.ev.push({ k: 'fall', x: u.x, y: u.y, hero: u === H }); }
+        }
         continue;
       }
-      e.d += S.speed * (e.slowT > 0 ? 1 - e.slow : 1) * dt;
+      e.rush = P.len - e.d < 150 && !S.fly && e.type !== 'boss'; // fenere yaklaşınca hücuma kalkar
+      e.d += S.speed * e.sp * (e.rush ? 1.35 : 1) * (e.slowT > 0 ? 1 - e.slow : 1) * dt;
       const p = at(g.li, e.d); if (hyp(p.x - e.x, p.y - e.y) > 0.02) { e.dx = p.x - e.x; e.dy = p.y - e.y; } e.x = p.x; e.y = p.y;
       if (e.d >= P.len) { e.hp = 0; e.leaked = true; g.lives = Math.max(0, g.lives - S.leak); g.ev.push({ k: 'leak', n: S.leak, id: e.id }); }
     }
-    if (!H.dead) {
-      if (!H.n) H.hp = Math.min(H.max, H.hp + hd.regen * dt);
-      if (!(H.spin > 0) && fight(g, H, heroDmg(g), hd.reach, hd.rate, dt, { hero: true }) && has(g, 'vampir')) H.hp = Math.min(H.max, H.hp + 9);
-    }
-    for (const [m, t] of men) if (!m.dead) { if (!m.n) m.hp = Math.min(m.max, m.hp + D.soldier.regen * dt); if (!m.moving) fight(g, m, spec(t).dmg * g.dmgMul * (1 + 0.5 * has(g, 'asker1')), 24, spec(t).rate, dt, {}); }
+    for (const u of units) { u.hurt = Math.max(0, (u.hurt || 0) - dt); if (u.hp > 0 && !u.n && !u.tg) u.hp = Math.min(u.max, u.hp + (u === H ? hd.regen : D.soldier.regen) * dt); }
 
     // Kuleler
     g.towers.forEach((t, i) => {
@@ -235,14 +266,14 @@ const Engine = (() => {
         .sort((a, b) => (b.d - (s.slow && b.slowT > 0.3 ? 1e4 : 0)) - (a.d - (s.slow && a.slowT > 0.3 ? 1e4 : 0))); // buz önce yavaşlamamışa bakar
       const e = near[0]; if (!e) return;
       t.cd = s.rate; t.dx = e.x - x; t.dy = e.y - y;
-      const fire = e => { const m = hyp(e.x - x, e.y - y); g.shots.push({ id: g.id++, type: t.type, i, x, y, sx: x, sy: y, len: m, to: e.id, tx: e.x, ty: e.y, dmg: s.dmg * g.dmgMul, splash: s.splash, slow: s.slow, stun: s.stun, ground: T.ground,
+      const fire = e => { const m = hyp(e.x - x, e.y - y); g.shots.push({ id: g.id++, type: t.type, i, x, y, sx: x, sy: y, len: m, to: e.id, tx: e.x, ty: e.y, dmg: s.dmg * g.dmgMul * power(g, i), pow: power(g, i), splash: s.splash, slow: s.slow, stun: s.stun, ground: T.ground,
         burn: t.type === 'okcu' ? (has(g, 'alevok') ? 5 + s.dmg * 0.25 : 0) : s.burn && s.burn * g.dmgMul }); };
       if (t.type === 'buyu') {
         const cast = () => {
           const chain = [e];
           for (let n = 0; n < (s.chain || 0); n++) { const l = chain[chain.length - 1], o = g.enemies.find(o => o.hp > 0 && !o.spawn && !chain.includes(o) && hyp(o.x - l.x, o.y - l.y) < 68); if (!o) break; chain.push(o); }
           g.ev.push({ k: 'bolt', i, ids: chain.map(o => o.id), pts: chain.map(o => [o.x, o.y, !!D.enemies[o.type].fly]), beam: t.branch === 1 });
-          chain.forEach((o, n) => hurt(g, o, s.dmg * g.dmgMul * (n ? 0.65 : 1), { pierce: true, type: 'buyu' }));
+          chain.forEach((o, n) => hurt(g, o, s.dmg * g.dmgMul * power(g, i) * (n ? 0.65 : 1), { pierce: true, type: 'buyu', from: { x, y } }));
         };
         cast(); if (rnd(g) < 0.35 * has(g, 'yanki') && e.hp > 0) cast();
       } else { fire(e); if (t.type === 'okcu' && has(g, 'cift') && near[1]) fire(near[1]); g.ev.push({ k: 'shoot', type: t.type, i }); }
@@ -264,6 +295,6 @@ const Engine = (() => {
       else { g.offer = deal(g); g.ev.push({ k: 'offer' }); }
     }
   }
-  return { path, at, create, spec, range, options, refund, canCall, callWave, build, upgrade, sell, moveHero, meteor, isik, kasirga, pick, step };
+  return { path, at, create, spec, range, zone, good, power, options, refund, canCall, callWave, build, upgrade, sell, moveHero, meteor, isik, kasirga, pick, step };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

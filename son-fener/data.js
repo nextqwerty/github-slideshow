@@ -45,8 +45,15 @@ const DATA = {
         { name: 'Güneş ışını', info: 'Tek hedefe yıkıcı darbe', cost: 170, dmg: 155, rate: 1.7, range: 124 }] }
   },
 
-  hero: { name: 'Toprak', hp: 165, dmg: 12, rate: 0.62, speed: 110, reach: 36, regen: 7, revive: 11, xp: [10, 26, 50, 85, 130] },
-  soldier: { respawn: 9, regen: 5 },
+  // Hatlar: kule doğru hatta daha güçlüdür. iyi: orada güçlenen kuleler
+  zones: {
+    on:   { name: 'Ön hat', job: 'Karşıla ve yavaşlat', info: 'Burada %40 daha dayanıklı', iyi: ['kisla', 'buz'], color: '#e8553f' },
+    orta: { name: 'Orta hat', job: 'Kalabalığı ez', info: 'Burada +%30 hasar', iyi: ['top', 'okcu'], color: '#ffb52e' },
+    arka: { name: 'Arka hat', job: 'Kalanı bitir', info: 'Burada +%30 hasar', iyi: ['buyu', 'okcu'], color: '#4da3ff' }
+  },
+
+  hero: { name: 'Toprak', hp: 150, dmg: 11, rate: 0.62, speed: 105, reach: 30, aggro: 125, regen: 4, revive: 11, xp: [10, 26, 50, 85, 130] },
+  soldier: { respawn: 8, regen: 6, aggro: 82, speed: 58 },
   skills: {
     kasirga: { name: 'Kasırga', cd: 16, mul: 3.6, radius: 62 },
     meteor:  { name: 'Meteor', cd: 30, dmg: 130, radius: 60, fall: 0.55 },
@@ -86,23 +93,23 @@ const DATA = {
   // Dalga: [düşman, adet, aralık(sn), gecikme(sn), yolun neresinden çıkar (0-1, boşsa baştan)]
   levels: [
     { id: 'kulkoy', name: 'Külköy', ground: '#7fae4e', ground2: '#6b9a45', road: '#dcb57f', edge: '#a98455',
-      gold: 180, lives: 15, hpMul: 1.12,
-      path: [[90,-40],[92,80],[290,140],[312,245],[110,305],[88,415],[285,470],[205,580]],
-      spots: [[180,55],[205,175],[364,182],[205,232],[190,345],[36,366],[190,400],[330,415]],
+      gold: 180, lives: 15, hpMul: 1.75,
+      path: [[60,-40],[60,90],[340,90],[340,210],[60,210],[60,330],[340,330],[340,450],[200,450],[200,580]],
+      spots: [[120,150,'on'],[200,150,'on'],[280,150,'on'],[120,270,'orta'],[200,270,'orta'],[280,270,'orta'],[150,390,'arka'],[250,390,'arka'],[130,510,'arka'],[270,510,'arka']],
       waves: [
-        [['kemik',6,1.2,0]],
-        [['kemik',9,0.9,0]],
-        [['tazi',7,0.7,0],['kemik',5,1.0,3]],
-        [['kemik',10,0.7,0],['zirhli',2,3,3]],
-        [['tazi',9,0.55,0],['zirhli',4,2.0,2],['kemik',6,0.5,7,0.3]]],
+        [['kemik',6,1.1,0]],
+        [['kemik',11,0.8,0]],
+        [['tazi',8,0.6,0],['kemik',8,0.8,3]],
+        [['kemik',14,0.6,0],['zirhli',3,2.4,3]],
+        [['tazi',12,0.5,0],['zirhli',5,1.8,2],['kemik',6,0.5,7,0.3]]],
       intro: [['zuhre','Külköy’ün feneri söndüğünden beri mezarlar susmuyor, komutan. Ölüler her gece yola çıkıyor.'],
               ['toprak','Ben Toprak. Yolu ben tutarım, sen kuleleri kur. Bu feneri bu gece yakacağız.']],
       outro: [['zuhre','Bak! Işığı görenler geri dönüyor. Külköy yeniden köy oldu.'],
               ['toprak','İskeletlerin zırhında eski kalenin mührü var. Bu mührü tanıyorum…']] },
     { id: 'orman', name: 'Fısıltı Ormanı', ground: '#4f9a72', ground2: '#3f8564', road: '#c9a583', edge: '#8c6a52',
-      gold: 200, lives: 15, hpMul: 1.6,
-      path: [[310,-40],[305,70],[100,110],[70,215],[250,250],[330,340],[180,390],[75,460],[205,580]],
-      spots: [[215,40],[205,140],[30,138],[150,185],[255,195],[215,320],[370,265],[93,376],[250,435],[165,480]],
+      gold: 200, lives: 15, hpMul: 2.3,
+      path: [[200,-40],[200,70],[60,70],[60,190],[340,190],[340,310],[60,310],[60,430],[340,430],[340,540],[200,540],[200,590]],
+      spots: [[125,130,'on'],[205,130,'on'],[285,130,'on'],[120,250,'orta'],[200,250,'orta'],[280,250,'orta'],[150,370,'orta'],[250,370,'orta'],[130,485,'arka'],[210,485,'arka'],[290,485,'arka']],
       waves: [
         [['kemik',9,0.8,0]],
         [['hayalet',6,1.0,0],['kemik',5,0.8,3]],
@@ -115,9 +122,9 @@ const DATA = {
       outro: [['toprak','Ormanda bir kamp buldum. Karan’ın kılıcı orada, ama mezarı yok.'],
               ['zuhre','Demek ki ölmedi. Işık adına… Ona ne oldu?']] },
     { id: 'kopru', name: 'Kırık Köprü', ground: '#c79a62', ground2: '#b38652', road: '#ecd6a6', edge: '#96704a',
-      gold: 250, lives: 15, hpMul: 1.7,
-      path: [[200,-40],[195,60],[60,120],[75,220],[320,215],[335,325],[95,340],[85,445],[310,455],[215,580]],
-      spots: [[120,45],[140,155],[235,140],[195,170],[30,265],[195,270],[275,270],[200,395],[260,400],[126,392],[150,500]],
+      gold: 250, lives: 15, hpMul: 2.1,
+      river: 280, path: [[60,-40],[60,450],[200,450],[200,80],[340,80],[340,540],[200,540],[200,590]],
+      spots: [[130,120,'on'],[130,200,'on'],[130,360,'on'],[270,140,'orta'],[270,215,'orta'],[270,350,'orta'],[270,425,'orta'],[130,510,'arka'],[270,485,'arka'],[298,594,'arka']],
       waves: [
         [['kemik',12,0.6,0],['tazi',5,0.5,4]],
         [['zirhli',5,1.6,0],['hayalet',6,0.8,2]],

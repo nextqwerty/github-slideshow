@@ -76,5 +76,11 @@ export class Kisi {
     a.reset(); a.setLoop(once ? T.LoopOnce : T.LoopRepeat); a.clampWhenFinished = once; a.play();
     if (this.cur && this.cur !== a) { fade ? this.cur.crossFadeTo(a, fade, false) : this.cur.stop(); } this.cur = a; return a;
   }
+  // Hazır animasyonun üstüne eklenen can: sekme, eğilme, hamle ve darbe sarsıntısı
+  live(dt, step = 0, lean = 0) {
+    this.ph = (this.ph || Math.random() * 6) + dt * step * 9; this.rec = Math.max(0, (this.rec || 0) - dt * 4.5); this.lun = Math.max(0, (this.lun || 0) - dt * 4); this.ln = (this.ln || 0) + (lean - (this.ln || 0)) * Math.min(1, dt * 9);
+    const b = this.body, s = this.s0 ||= b.scale.x, l = Math.sin((1 - this.lun) * Math.PI) * (this.lun > 0 ? 1 : 0), q = Math.sin(this.ph), h = step ? Math.abs(q) * .13 * Math.min(1.4, step) : 0;
+    b.position.set(0, h, l * .5 - this.rec * .28); b.rotation.set(this.ln + l * .28 - this.rec * .5, 0, step ? q * .085 : 0); const k = this.rec * .16 + (step ? (1 - Math.abs(q)) * .05 : 0); b.scale.set(s * (1 + k), s * (1 - k), s * (1 + k));
+  }
   face(dx, dz, dt = 1) { if (!dx && !dz) return; const w = Math.atan2(dx, dz); let d = (w - this.o.rotation.y) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; this.o.rotation.y += d * Math.min(1, dt * 12); }
 }

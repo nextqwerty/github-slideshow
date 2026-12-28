@@ -5,7 +5,7 @@ import { Efekt } from './efekt.js';
 const D = DATA, E = Engine, U = 20; // 20 oyun birimi = 1 metre
 export const wx = x => (x - 200) / U, wz = y => (y - 320) / U;
 const rng = s => () => ((s = Math.imul(s ^ (s >>> 15), 2246822507) + 0x6d2b79f5 | 0) >>> 0) / 4294967296, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-const BOY = { kemik: .8, tazi: .78, zirhli: .94, hayalet: .82, boss: 1.9 }, MODEL = { boss: 'zirhli' }, RENK = { okcu: '#ffe9b0', top: '#ff9a4a', buz: '#7fe3ff', buyu: '#ff6fd0', kisla: '#8fd0ff' };
+const BOY = { kemik: .86, tazi: .84, zirhli: 1.02, hayalet: .88, boss: 2 }, MODEL = { boss: 'zirhli' }, RENK = { okcu: '#ffe9b0', top: '#ff9a4a', buz: '#7fe3ff', buyu: '#ff6fd0', kisla: '#8fd0ff' };
 const HAVA = [ // karanlık, gündoğumu
   { sky: '#8fa6ff', gnd: '#6a5a78', hi: 2.1, sun: '#ffd9c4', si: 2.1, fog: '#41538f' },
   { sky: '#d6ecff', gnd: '#b89868', hi: 2.3, sun: '#ffe2a6', si: 3.6, fog: '#a9dcf0' }].map(h => ({ ...h, sky: new T.Color(h.sky), gnd: new T.Color(h.gnd), sun: new T.Color(h.sun), fog: new T.Color(h.fog) }));
@@ -23,9 +23,9 @@ export class Savas {
   near(x, y) { let m = 1e9; for (const p of this.path) { const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < m) m = d; } if (y < 0) m = Math.min(m, (this.path[0].x - x) ** 2); return Math.sqrt(m); }
   safe(x, y) { let m = this.near(x, y); for (const [a, b] of this.L.spots) m = Math.min(m, Math.hypot(a - x, b - y)); const e = this.L.path.at(-1); return Math.min(m, Math.hypot(e[0] - x, e[1] - y) - 18); }
   h(x, y) { // arazi yüksekliği (oyun koordinatı)
-    const d = this.safe(x, y), road = this.near(x, y); let h = clamp((d - 34) / 40, 0, 1) * (Math.sin(x * .031 + 2) * Math.cos(y * .027) * .5 + Math.sin(x * .07 + y * .05) * .18 + .28);
+    const d = this.safe(x, y), road = this.near(x, y); let h = clamp((d - 34) / 40, 0, 1) * clamp(Math.max(Math.abs(x - 200) - 205, -20 - y, y - 640) / 40, 0, 1) * (Math.sin(x * .031 + 2) * Math.cos(y * .027) * .5 + Math.sin(x * .07 + y * .05) * .18 + .28);
     const out = Math.max(0, (Math.abs(x - 200) - 215) / 60); h += clamp(out, 0, 2) * .9; h -= clamp((26 - road) / 9, 0, 1) * .09;
-    if (this.L.id === 'kopru') { const r = clamp((34 - Math.abs(y - 398 - Math.sin(x * .02) * 8)) / 16, 0, 1) * clamp((d - 24) / 8, 0, 1); h = h * (1 - r) - 1.5 * r; }
+    if (this.L.river) { const r = clamp((30 - Math.abs(y - this.L.river)) / 12, 0, 1) * clamp((d - 24) / 8, 0, 1); h = h * (1 - r) - 1.5 * r; }
     return h;
   }
   put(x, y) { return new T.Vector3(wx(x), this.h(x, y), wz(y)); }
@@ -35,32 +35,34 @@ export class Savas {
     const c = cv.getContext('2d'), L = this.L, R = rng(this.li * 77 + 5); c.scale(k, k); c.translate(-X0, -Y0); c.fillStyle = L.ground; c.fillRect(X0, Y0, W, H);
     const blob = (x, y, a, b, f) => { c.fillStyle = f; c.beginPath(); c.ellipse(x, y, a, b, R() * 3, 0, 7); c.fill(); };
     for (let i = 0; i < 150; i++) blob(X0 + R() * W, Y0 + R() * H, 20 + R() * 60, 14 + R() * 30, i % 3 ? L.ground2 + '55' : '#fff6b018');
+    c.fillStyle = L.ground; c.fillRect(0, -40, 400, 700); for (let y = -40; y < 660; y += 40) for (let x = 0; x < 400; x += 40) if ((x + y) / 40 & 1) { c.fillStyle = L.ground2 + '66'; c.fillRect(x, y, 40, 40); } // biçilmiş çim
     const line = (w, s, j = 0) => { c.strokeStyle = s; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(this.path[0].x, Y0); this.path.forEach((p, i) => c.lineTo(p.x + Math.sin(i * 1.7) * j, p.y + Math.cos(i * 2.3) * j)); c.stroke(); };
-    line(52, L.ground2 + '99', 2); line(43, L.edge, 1.5); line(36, L.road, 1.2); line(9, '#fff4d022', 1);
-    for (const o of [-8, 8]) { c.save(); c.translate(o, 0); line(2.5, L.edge + '55', .6); c.restore(); }
-    for (let i = 0; i < 420; i++) { const p = this.path[Math.floor(R() * this.path.length)], q = R() * 6.3, d = R() * 17; blob(p.x + Math.cos(q) * d, p.y + Math.sin(q) * d, 1 + R() * 2.6, 1 + R() * 1.6, i % 3 ? L.edge + '77' : '#fff4d055'); }
-    for (let i = 0; i < 1500; i++) { const x = X0 + R() * W, y = Y0 + R() * H; if (this.near(x, y) < 25) continue; c.strokeStyle = i % 2 ? L.ground2 : '#ffffb038'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x, y); c.lineTo(x + R() * 4 - 2, y - 4 - R() * 3); c.stroke(); }
-    if (L.id !== 'kopru') for (let i = 0; i < 260; i++) { const x = X0 + R() * W, y = Y0 + R() * H; if (this.near(x, y) > 27) blob(x, y, 1.7, 1.7, ['#fff3c0', '#ffb9a0', '#e8d0ff'][i % 3]); }
-    for (const [x, y] of L.spots) blob(x, y, 30, 24, L.edge + '66');
+    line(47, L.ground2); line(41, L.edge); line(36, L.road);
+    const P = E.path(this.li); c.save(); for (let d = 6, n = 0; d < P.len + 14; d += 11, n++) { // taş plakalar
+      const a = E.at(this.li, d), b = E.at(this.li, d + 2), g = Math.atan2(b.y - a.y, b.x - a.x); for (let k = 0; k < 3; k++) { c.save(); c.translate(a.x, a.y); c.rotate(g); c.fillStyle = [L.edge + '38', '#fff6d830', L.edge + '1c'][Math.floor(R() * 3)]; c.beginPath(); c.roundRect(-4.8, -15.5 + k * 10.6 + (n % 2 ? 0 : 0), 9.6, 9.8, 2.2); c.fill(); c.restore(); } } c.restore();
+    for (let i = 0; i < 500; i++) { const x = X0 + R() * W, y = Y0 + R() * H; if (x > -10 && x < 410 && y > -10) continue; c.strokeStyle = i % 2 ? L.ground2 : '#ffffb038'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x, y); c.lineTo(x + R() * 4 - 2, y - 4 - R() * 3); c.stroke(); }
+    for (const [x, y] of L.spots) { c.fillStyle = L.edge + '77'; c.beginPath(); c.arc(x, y, 27, 0, 7); c.fill(); }
     const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
     const g = new T.PlaneGeometry(W / U, H / U, 108, 116).rotateX(-Math.PI / 2), p = g.attributes.position, cx = X0 + W / 2, cy = Y0 + H / 2;
     for (let i = 0; i < p.count; i++) { const x = p.getX(i) * U + cx, y = p.getZ(i) * U + cy; p.setY(i, this.h(x, y)); } g.translate(wx(cx), 0, wz(cy)); g.computeVertexNormals();
     const m = new T.Mesh(g, new T.MeshLambertMaterial({ map: t })); m.receiveShadow = true; this.s.add(m);
-    if (L.id === 'kopru') { const w = this.water = new T.Mesh(new T.PlaneGeometry(56, 7, 60, 8).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: '#3fb0c9', flatShading: true, transparent: true, opacity: .9 })); w.position.set(0, -.55, wz(398)); this.s.add(w); }
+    if (L.river) { const w = this.water = new T.Mesh(new T.PlaneGeometry(56, 4.4, 60, 6).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: '#3fb0c9', flatShading: true, transparent: true, opacity: .9 })); w.position.set(0, -.55, wz(L.river)); this.s.add(w); }
   }
   props() {
     const R = rng(this.li * 31 + 3), id = this.L.id, bag = {}, add = (n, x, y, s, r = R() * 6.3, col) => (bag[n] ||= []).push([wx(x), this.h(x, y) - .04, wz(y), r, s, col]);
     const trees = id === 'orman' ? ['tree_single_A', 'tree_single_A', 'tree_single_B'] : ['tree_single_B', 'tree_single_B', 'tree_single_A'], tint = id === 'kopru' ? ['#ffc65c', '#ff9c4a', '#e8c070'] : id === 'orman' ? ['#a8fff0', '#d0ffe0', '#90e0d8'] : ['#ffffff', '#e8ffb0', '#d0ffc0'];
-    const spot = []; let n = 0; const ok = (x, y, m) => this.safe(x, y) > m && this.near(x, y - 22) > 24 && !(id === 'kopru' && Math.abs(y - 398) < 46) && spot.every(q => Math.hypot(q[0] - x, q[1] - y) > 17);
+    const spot = []; let n = 0; const ok = (x, y, m) => this.safe(x, y) > m && this.near(x, y - 22) > 24 && !(this.L.river && Math.abs(y - this.L.river) < 40) && spot.every(q => Math.hypot(q[0] - x, q[1] - y) > 17);
     const total = id === 'kopru' ? 90 : id === 'orman' ? 260 : 170;
-    for (let i = 0; i < 2600 && n < total; i++) { const x = -190 + R() * 780, y = -270 + R() * 930, inside = x > -5 && x < 405; if (!ok(x, y, inside ? 44 : 38) || (inside && y > 0 && R() < (id === 'orman' ? .35 : .6)) || y > 640) continue; spot.push([x, y]); n++; add(trees[n % 3], x, y, (inside ? 1.15 : 1.5) + R() * .6, undefined, tint[n % 3]); }
-    for (let i = 0, k = 0; i < 400 && k < 46; i++) { const x = -60 + R() * 520, y = -60 + R() * 690; if (ok(x, y, 30)) { k++; add('rock_single_' + 'ABCDE'[k % 5], x, y, 1.6 + R() * 1.6); } }
+    for (let i = 0; i < 2600 && n < total; i++) { const x = -190 + R() * 780, y = -270 + R() * 930, inside = x > -5 && x < 405; if ((inside && y > -30) || !ok(x, y, 38) || y > 640) continue; spot.push([x, y]); n++; add(trees[n % 3], x, y, (inside ? 1.15 : 1.5) + R() * .6, undefined, tint[n % 3]); }
+    for (let y = 20, k = 0; y < 640; y += 38, k++) for (const x of [6, 394]) if (this.safe(x, y) > 40 && !(this.L.river && Math.abs(y - this.L.river) < 40)) add(trees[0], x, y, 1.25, k * 1.3, tint[k % 3]); // iki yanda sıra ağaçlar
+    { const g = V.geo.kaldirim ||= new T.BoxGeometry(.46, .3, .26), l = [], P = E.path(this.li); for (let d = 0, n = 0; d < P.len + 4; d += 10.4, n++) { const a = E.at(this.li, d), b = E.at(this.li, d + 1), t = Math.atan2(b.y - a.y, b.x - a.x); for (const q of [-1, 1]) { const x = a.x - Math.sin(t) * 19.5 * q, y = a.y + Math.cos(t) * 19.5 * q; if (this.near(x, y) > 17.5) l.push([wx(x), .03, wz(y), -t, 1, ['#d8cdbd', '#c4b8a8', '#e6dccb'][(n + q + 3) % 3]]); } } this.s.add(many('kaldirim', l, new T.MeshLambertMaterial())); } // kaldırım taşları
+    for (let i = 0, k = 0; i < 300 && k < 24; i++) { const x = R() < .5 ? -70 + R() * 60 : 412 + R() * 60, y = -60 + R() * 690; if (ok(x, y, 30)) { k++; add('rock_single_' + 'ABCDE'[k % 5], x, y, 1.6 + R() * 1.6); } }
     for (const [x, y, s, t] of [[-150, -190, 3.4, 'A'], [-20, -250, 3.8, 'B'], [110, -285, 3.6, 'C'], [330, -290, 4, 'B'], [460, -230, 3.5, 'A'], [560, -150, 3.6, 'C'], [-230, -60, 3.2, 'C'], [620, 20, 3.2, 'A']]) add('mountain_' + t, x, y, s, R() * 6, '#b9b4d8');
     // Ölülerin çıktığı eski köy kapısı ve yıkıntılar
-    const [px] = this.L.path[1]; add('building_destroyed', px + 62, 14, 1.5, .4); add('wall_straight', px - 58, -8, 1.1, .12); 
-    const life = id === 'kulkoy' ? [['building_grain', -52, 470, 1.4], ['building_windmill_yellow', -30, 250, 1.9, .9], ['building_home_B_red', 440, 330, 1.8, -.8], ['building_home_A_yellow', 446, 420, 1.8, -1.3], ['building_well_yellow', 262, 330, 1.2]] : id === 'orman' ? [['tent', 25, 280, 2.6, 1], ['resource_lumber', 395, 330, 1.8, .4], ['building_lumbermill_yellow', -45, 330, 1.7, .7], ['weaponrack', 60, 300, 3, .5]] : [['building_blacksmith_yellow', 440, 200, 1.7, -.8], ['building_market_yellow', 445, 500, 1.6, -1.2], ['building_home_A_blue', -45, 480, 1.8, .9], ['resource_stone', 380, 500, 1.8, .4]];
+    const [px] = this.L.path[1]; add('building_destroyed', px + 62, -14, 1.5, .4); 
+    const life = id === 'kulkoy' ? [['building_grain', -52, 470, 1.4], ['building_windmill_yellow', -30, 250, 1.9, .9], ['building_home_B_red', 440, 330, 1.8, -.8], ['building_home_A_yellow', 446, 420, 1.8, -1.3], ['building_well_yellow', 436, 240, 1.4]] : id === 'orman' ? [['tent', -35, 250, 2.6, 1], ['resource_lumber', 430, 330, 1.8, .4], ['building_lumbermill_yellow', -45, 330, 1.7, .7], ['weaponrack', -32, 280, 3, .5]] : [['building_blacksmith_yellow', 440, 200, 1.7, -.8], ['building_market_yellow', 445, 500, 1.6, -1.2], ['building_home_A_blue', -45, 480, 1.8, .9], ['resource_stone', 432, 420, 1.8, .4]];
     for (const [n, x, y, s, r] of life) add(n, x, y, s, r);
-    const e = this.L.path.at(-1); for (const [n, dx, dy, s, r] of [['barrel', 38, 8, 2.2], ['barrel', 48, 14, 2.2], ['crate_A_big', 42, 24, 2.2, .4], ['fence_wood_straight', 66, -4, 1.6, 0], ['fence_wood_straight', -68, 14, 1.6, .2], ['weaponrack', -52, 20, 3, .4]]) add(n, e[0] + dx, e[1] + dy, s, r ?? R() * 6);
+    const e = this.L.path.at(-1); for (const [n, dx, dy, s, r] of [['barrel', 38, 8, 2.2], ['barrel', 48, 14, 2.2], ['crate_A_big', 42, 24, 2.2, .4], ['weaponrack', -52, 20, 3, .4]]) add(n, e[0] + dx, e[1] + dy, s, r ?? R() * 6);
     for (const n in bag) { const m = many(n, bag[n]); this.s.add(m); }
     // Alacakaranlıkta uçuşan ateş böcekleri
     const fp = new Float32Array(60 * 3); for (let i = 0; i < 60; i++) fp.set([R() * 24 - 12, .5 + R() * 2.5, R() * 34 - 17], i * 3); const fg = new T.BufferGeometry(); fg.setAttribute('position', new T.BufferAttribute(fp, 3));
@@ -68,7 +70,7 @@ export class Savas {
   }
   spots() {
     const g = new T.CylinderGeometry(1.05, 1.2, .2, 10), m = new T.MeshLambertMaterial({ color: '#b3a9a5', flatShading: true }), p = new T.MeshBasicMaterial({ color: '#ffe9a8', transparent: true, fog: false });
-    this.pads = this.L.spots.map(([x, y]) => { const o = new T.Group(), b = new T.Mesh(g, m); b.receiveShadow = b.castShadow = true; o.add(b); const q = new T.Group(); for (const r of [0, Math.PI / 2]) { const c = new T.Mesh(new T.BoxGeometry(.8, .05, .2), p); c.rotation.y = r; q.add(c); } q.position.y = .16; o.add(q); o.plus = q; o.position.copy(this.put(x, y)); o.position.y += .06; this.s.add(o); return o; });
+    this.pads = this.L.spots.map(([x, y, z]) => { const o = new T.Group(), b = new T.Mesh(g, m), rim = new T.Mesh(this.rg ||= new T.TorusGeometry(1.1, .075, 6, 30).rotateX(Math.PI / 2), new T.MeshLambertMaterial({ color: D.zones[z].color, emissive: D.zones[z].color, emissiveIntensity: .35 })); rim.position.y = .1; b.receiveShadow = b.castShadow = true; o.add(b, rim); const q = new T.Group(); for (const r of [0, Math.PI / 2]) { const c = new T.Mesh(new T.BoxGeometry(.8, .05, .2), p); c.rotation.y = r; q.add(c); } q.position.y = .16; o.add(q); o.plus = q; o.position.copy(this.put(x, y)); o.position.y += .06; this.s.add(o); return o; });
     const rg = new T.RingGeometry(.975, 1, 72).rotateX(-Math.PI / 2), dg = new T.CircleGeometry(1, 72).rotateX(-Math.PI / 2); this.sel = new T.Group();
     this.sel.add(new T.Mesh(rg, new T.MeshBasicMaterial({ color: '#fff0b0', transparent: true, opacity: .95, depthTest: false, fog: false })), new T.Mesh(dg, new T.MeshBasicMaterial({ color: '#ffe9a8', transparent: true, opacity: .13, depthTest: false, fog: false }))); this.sel.visible = false; this.sel.renderOrder = 5; this.s.add(this.sel);
     this.mark = new T.Mesh(new T.RingGeometry(.5, .66, 28).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#fff0b0', transparent: true, depthWrite: false, fog: false })); this.mark.k = 0; this.s.add(this.mark);
@@ -77,7 +79,7 @@ export class Savas {
     const e = this.L.path.at(-1), f = this.fener = new T.Group(), b = prop('building_tower_base_blue'); b.scale.setScalar(2.5); f.add(b); f.position.copy(this.put(e[0], e[1] + 14)); this.s.add(f);
     this.fire = Array.from({ length: 5 }, (_, i) => { const s = new T.Sprite(new T.SpriteMaterial({ map: this.fx.tex, blending: T.AdditiveBlending, depthWrite: false, fog: false, color: ['#ff7a2a', '#ffb347', '#ffe9a0', '#ff9a3a', '#ff5a20'][i] })); f.add(s); return s; });
     this.lamp = new T.PointLight('#ffb050', 40, 16, 1.7); this.lamp.position.y = 5; f.add(this.lamp); this.flame = .35;
-    this.hero = new Kisi('sovalye', .92, true); this.s.add(this.hero.o); this.hring = new T.Mesh(new T.RingGeometry(.62, .76, 32).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#ffd766', transparent: true, opacity: .8, depthWrite: false })); this.s.add(this.hring);
+    this.hero = new Kisi('sovalye', 1.02, true); this.s.add(this.hero.o); this.hring = new T.Mesh(new T.RingGeometry(.62, .76, 32).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#ffd766', transparent: true, opacity: .8, depthWrite: false })); this.s.add(this.hring);
     this.zuhre = new Kisi('buyucu', .84); this.zuhre.o.position.copy(this.put(e[0] + 44, e[1] + 24)); this.zuhre.o.rotation.y = -.2; this.zuhre.play('Idle'); this.s.add(this.zuhre.o);
   }
 
@@ -100,14 +102,19 @@ export class Savas {
     const m = c.mat; m.color.set(e.type === 'boss' ? '#b98a9c' : e.type === 'hayalet' ? '#a8ffe8' : '#fff'); if (e.type === 'hayalet') { m.transparent = true; m.opacity = .8; m.emissive.set('#0c6a5a'); } if (e.type === 'boss') { m.emissive.set('#3a0510'); c.mesh.material[1].color.set('#ff3a2a'); } m.em0 = m.emissive.clone(); return c;
   }
   soldiers(g) {
-    const live = new Set();
+    const live = new Set(), dt = this.dt;
     g.towers.forEach((t, i) => t?.men?.forEach((m, n) => {
-      const key = i + '-' + n; live.add(key); let c = this.men.get(key); if (!c) { c = new Kisi('asker', .7, true); this.s.add(c.o); this.men.set(key, c); c.hits = m.hits || 0; }
-      c.o.visible = !(m.dead > 0 && m.dead < D.soldier.respawn - 1.4); if (m.dead > 0) { c.play('Death_A', { once: true, speed: 1.3 }); return; }
-      c.o.position.copy(this.put(m.x, m.y)); c.face(m.dx, m.dy, this.dt); if ((m.hits || 0) !== c.hits) { c.hits = m.hits; c.play('1H_Melee_Attack_Chop', { once: true, speed: 1.7, again: true }); c.busy = .5; } else if ((c.busy = (c.busy || 0) - this.dt) <= 0) c.play(m.moving ? 'Running_A' : 'Idle');
+      const key = i + '-' + n; live.add(key); let c = this.men.get(key); if (!c) { c = new Kisi('asker', .78, true); this.s.add(c.o); this.men.set(key, c); c.hits = m.hits || 0; c.p = this.put(m.x, m.y); }
+      c.o.visible = !(m.dead > 0 && m.dead < D.soldier.respawn - 1.4); if (m.dead > 0) { c.was = true; c.play('Death_A', { once: true, speed: 1.3 }); c.live(dt); return; }
+      if (c.was) { c.was = false; const a = this.pads[i].position; this.fx.burst(a.x, a.y + .6, a.z + .9, 12, ['#d9c7a5', '#fff'], { v: 2.4, up: 3 }); }
+      c.o.position.copy(this.put(m.x, m.y)); c.face(m.dx, m.dy, dt); this.hurt(c, m); if (c.tg && !m.tg && n % 2 === 0) c.cheer = 1; c.tg = m.tg; c.cheer = (c.cheer || 0) - dt;
+      if ((m.hits || 0) !== c.hits) { c.hits = m.hits; c.lun = 1; c.play(c.hits % 2 ? '1H_Melee_Attack_Chop' : '1H_Melee_Attack_Slice_Diagonal', { once: true, speed: 1.9, again: true, fade: .06 }); c.busy = .5; }
+      else if ((c.busy = (c.busy || 0) - dt) <= 0 || m.moving) c.play(m.moving ? (m.tg ? 'Running_A' : 'Walking_A') : c.cheer > 0 ? 'Cheer' : m.tg ? '2H_Melee_Idle' : 'Idle', { speed: m.moving && m.tg ? 1.4 : 1 }); c.live(dt, m.moving ? (m.tg ? 1.3 : .7) : 0, m.moving && m.tg ? .22 : 0); if (m.moving && m.tg) this.dust(c.o.position);
     }));
     for (const [k, c] of this.men) if (!live.has(k)) { this.s.remove(c.o); this.men.delete(k); }
   }
+  hurt(c, u) { if (u.hurt > 0 && !(c.hw > 0)) c.rec = 1; c.hw = u.hurt || 0; if (u.hurt > 0) c.mat.emissive.set('#ff2a1a').multiplyScalar(u.hurt * 3); else c.mat.emissive.set('#000'); }
+  dust(p) { if (Math.random() < this.dt * 13) this.fx.bit(p.x, .12, p.z, Math.random() - .5, .9, Math.random() - .5, this.L.road, 1.1, .4, 1); }
 
   sync(g, dt) {
     this.g = g; this.dt = dt; this.t += dt; const t = this.t, fx = this.fx;
@@ -115,7 +122,8 @@ export class Savas {
       const key = q && q.type + q.lvl + q.branch; if ((this.tw[i]?.key || null) !== (key || null)) this.tower(i, q); const w = this.tw[i]; if (!w) { const p = this.pads[i].plus; p.scale.setScalar(1 + Math.sin(t * 4 + i) * .14); return; }
       w.pop = Math.min(1, w.pop + dt * 2.6); const b = w.pop < 1 ? 1 - Math.pow(2, -9 * w.pop) * Math.cos(w.pop * 11) : 1; w.o.scale.set(2 - b > 0 ? 1 + (1 - b) * .35 : 1, Math.max(.05, b), 1 + (1 - b) * .35);
       const shot = (q.shots || 0) !== w.shots; w.shots = q.shots || 0;
-      for (const c of w.men) { c.face(q.dx, q.dy, dt); if (shot) { c.play(q.type === 'okcu' ? '2H_Ranged_Shoot' : 'Spellcast_Shoot', { once: true, speed: q.type === 'okcu' ? 2.6 : 1.6, again: true, fade: .05 }); c.busy = .55; } else if ((c.busy = (c.busy || 0) - dt) <= 0) c.play(q.type === 'okcu' ? '2H_Ranged_Aiming' : 'Idle'); c.mix.update(dt); }
+      if (shot) { w.last = t; w.kk = 1; } w.kk = Math.max(0, (w.kk || 0) - dt * 6); w.o.scale.y *= 1 - w.kk * .07; const idle = t - (w.last ?? -9) > 1.6, sc = Math.sin(t * .55 + i * 1.9) * 1.5;
+      for (const c of w.men) { idle ? c.face(Math.sin(sc), Math.cos(sc), dt * .25) : c.face(q.dx, q.dy, dt); if (shot) c.rec = .5; c.live(dt); if (shot) { c.play(q.type === 'okcu' ? '2H_Ranged_Shoot' : 'Spellcast_Shoot', { once: true, speed: q.type === 'okcu' ? 2.6 : 1.6, again: true, fade: .05 }); c.busy = .55; } else if ((c.busy = (c.busy || 0) - dt) <= 0) c.play(q.type === 'okcu' ? '2H_Ranged_Aiming' : 'Idle'); c.mix.update(dt); }
       if (q.type === 'top') { w.o.rotation.y += (Math.atan2(q.dx, q.dy) - w.o.rotation.y) * Math.min(1, dt * 8); w.kick = shot ? 1 : Math.max(0, (w.kick || 0) - dt * 4); w.o.children[0].rotation.x = -w.kick * .12; }
       if (w.ice) { w.ice.rotation.y += dt * 1.4; w.ice.position.y = w.top + .55 + Math.sin(t * 2 + i) * .1; } if (w.orb) w.orb.scale.setScalar(w.orb.s * (1 + Math.sin(t * 5 + i) * .1 + (shot ? .8 : 0)));
     });
@@ -124,15 +132,23 @@ export class Savas {
     for (const e of g.enemies) {
       ids.add(e.id); let c = this.en.get(e.id); if (!c) this.en.set(e.id, c = this.enemy(e)); const S = D.enemies[e.type], p = this.put(e.x + (e.held ? 0 : e.off * .9), e.y + e.off * .9); if (S.fly) p.y += .85 + Math.sin(t * 3 + e.id) * .18; c.o.position.copy(p); c.face(e.dx, e.dy, dt);
       if (e.spawn > 0) { if (S.fly) { c.play('Spellcasting'); c.o.scale.setScalar(1 - e.spawn); } else c.play('Spawn_Ground_Skeletons', { once: true, speed: e.type === 'boss' ? 1.8 : 3.5, fade: 0 }); }
-      else { c.o.scale.setScalar(1); c.play(S.fly ? 'Spellcasting' : e.held ? (e.type === 'boss' ? '2H_Melee_Attack_Chop' : '1H_Melee_Attack_Chop') : e.type === 'tazi' ? 'Running_C' : e.type === 'zirhli' || e.type === 'boss' ? 'Walking_A' : 'Walking_D_Skeletons', { speed: e.held ? 1.2 : (e.type === 'kemik' ? 1.9 : e.type === 'boss' ? .7 : 1.15) * (e.slowT > 0 ? 1 - e.slow : 1), fade: .2 }); }
+      else {
+        c.o.scale.setScalar(1); const boss = e.type === 'boss', slow = e.slowT > 0 ? 1 - e.slow : 1, go = !e.held && !(e.stun > 0) && !(e.gloat > 0) && !(e.kb > 0);
+        if ((e.bites || 0) !== (c.bites || 0)) { c.bites = e.bites || 0; c.lun = 1; c.busy = boss ? 1.1 : .6; c.play(boss ? '2H_Melee_Attack_Chop' : '1H_Melee_Attack_Chop', { once: true, speed: boss ? 1.5 : 1.8, again: true, fade: .06 }); }
+        else if (e.kb > 0) c.play('Hit_A', { once: true, speed: 1.6, fade: .04 }); else if (e.gloat > 0) c.play('Taunt', { once: true, speed: 1.1 });
+        else if ((c.busy = (c.busy || 0) - dt) <= 0 || go) c.play(S.fly ? 'Spellcasting' : e.held ? 'Idle_Combat' : e.rush || e.type === 'tazi' ? 'Running_C' : e.type === 'kemik' ? 'Walking_D_Skeletons' : 'Walking_A', { speed: (e.held ? 1.6 : e.rush ? 1.2 : e.type === 'kemik' ? 2 : boss ? .75 : 1.2) * slow, fade: .2 });
+        c.live(e.stun > 0 ? 0 : dt, go && !S.fly ? (boss ? .5 : e.type === 'zirhli' ? .75 : e.type === 'tazi' || e.rush ? 1.5 : 1) * slow : 0, go ? (S.fly ? .3 : e.rush || e.type === 'tazi' ? .3 : .08) : 0); if (go && (e.rush || e.type === 'tazi')) this.dust(p);
+        if (boss && go) { const f = Math.floor((c.ph || 0) / Math.PI); if (f !== c.foot) { c.foot = f; this.shake = Math.max(this.shake, .3); fx.burst(p.x, .1, p.z, 6, [this.L.road, this.L.edge], { v: 2.4, up: 2 }); } }
+      }
       const m = c.mat; if (e.hit > 0) m.emissive.set('#ffffff').multiplyScalar(e.hit * 5); else if (e.stun > 0) m.emissive.set('#2a8fd0'); else if (e.burnT > 0) m.emissive.set('#a03000').multiplyScalar(.6 + Math.sin(t * 20) * .3); else if (e.slowT > 0) m.emissive.set('#0d4a78'); else m.emissive.copy(m.em0);
       if (e.burnT > 0 && Math.random() < dt * 14) fx.bit(p.x + Math.random() * .5 - .25, p.y + .7, p.z, 0, 1.5, 0, '#ff9a3a', .8, .5, -2); if (!(e.stun > 0)) c.mix.update(dt); c.p = p;
     }
-    for (const [id, c] of this.en) if (!ids.has(id)) { this.en.delete(id); this.dead.push(c); c.dieT = c.dieT || .01; c.play(c.type === 'boss' ? 'Death_B' : c.type === 'hayalet' ? 'Death_A' : 'Death_C_Skeletons', { once: true, speed: c.type === 'boss' ? 1 : 2.4, fade: .06 }); c.mat.emissive.copy(c.mat.em0); }
-    this.dead = this.dead.filter(c => { c.dieT += dt; c.mix.update(dt); if (c.type === 'hayalet') c.o.position.y -= dt; const L = c.type === 'boss' ? 4 : 1.3; if (c.dieT > L) c.o.position.y -= dt * 1.4; if (c.gone || c.dieT > L + .7) { this.s.remove(c.o); c.gone = false; c.mix.stopAllAction(); c.cur = null; this.free[c.type].push(c); return false; } return true; });
+    for (const [id, c] of this.en) if (!ids.has(id)) { this.en.delete(id); this.dead.push(c); c.dieT = .01; c.bites = 0; c.busy = 0;
+      if (c.leak) { c.lun = 1; c.play('1H_Melee_Attack_Chop', { once: true, speed: 2.2, again: true }); } else c.play(c.type === 'boss' ? 'Death_B' : c.fly3 || c.type === 'hayalet' ? 'Death_A' : 'Death_C_Skeletons', { once: true, speed: c.type === 'boss' ? 1 : 2.4, fade: .06 }); c.mat.emissive.copy(c.mat.em0); }
+    this.dead = this.dead.filter(c => { c.dieT += dt; c.mix.update(dt); c.live(dt); if (c.leak && c.dieT > .4) { c.gone = true; fx.burst(c.o.position.x, .8, c.o.position.z, 12, ['#fff6e0', '#7dffb0'], { v: 3, up: 4 }); } const f = c.fly3; if (f) { f.y -= 17 * dt; c.o.position.addScaledVector(f, dt); c.o.rotation.x -= dt * 7 * f.s; const y0 = .05; if (c.o.position.y < y0) { c.o.position.y = y0; if (f.y < -4) { f.y *= -.35; f.x *= .5; f.z *= .5; fx.burst(c.o.position.x, .1, c.o.position.z, 5, [this.L.road, '#fff6e0'], { v: 2, up: 2 }); } else { c.fly3 = null; c.o.rotation.x = 0; } } } if (c.type === 'hayalet') c.o.position.y -= dt; const L = c.type === 'boss' ? 4 : 1.3; if (c.dieT > L) c.o.position.y -= dt * 1.4; if (c.gone || c.dieT > L + .7) { this.s.remove(c.o); c.gone = c.leak = false; c.fly3 = null; c.rec = c.lun = 0; c.o.rotation.set(0, 0, 0); c.mix.stopAllAction(); c.cur = null; this.free[c.type].push(c); return false; } return true; });
     // Kahraman
     const H = g.hero, h = this.hero, hp = this.put(H.x, H.y); h.o.position.copy(hp); this.hring.position.copy(hp).y += .06; this.hring.visible = !H.dead;
-    if (H.dead > 0) h.play('Death_A', { once: true }); else { h.face(H.dx, H.dy, dt); if (H.spin > 0) h.play('2H_Melee_Attack_Spin', { speed: 3 }); else if ((H.hits || 0) !== h.hits) { h.hits = H.hits || 0; h.play(h.hits % 3 ? '2H_Melee_Attack_Slice' : '2H_Melee_Attack_Chop', { once: true, speed: h.hits % 3 ? 1.9 : 2.7, again: true, fade: .08 }); h.busy = .5; } else if ((h.busy = (h.busy || 0) - dt) <= 0 || H.moving) h.play(g.over === 'win' ? 'Cheer' : H.moving ? 'Running_A' : '2H_Melee_Idle', { speed: H.moving ? 1.5 : 1 }); }
+    if (H.dead > 0) h.play('Death_A', { once: true }); else { h.face(H.dx, H.dy, dt); this.hurt(h, H); if (H.spin > 0) h.play('2H_Melee_Attack_Spin', { speed: 3 }); else if ((H.hits || 0) !== h.hits) { h.hits = H.hits || 0; h.lun = 1; h.play(h.hits % 3 ? '2H_Melee_Attack_Slice' : '2H_Melee_Attack_Chop', { once: true, speed: h.hits % 3 ? 1.9 : 2.7, again: true, fade: .08 }); h.busy = .5; } else if ((h.busy = (h.busy || 0) - dt) <= 0 || H.moving) h.play(g.over === 'win' ? 'Cheer' : H.moving ? (H.go || H.tg ? 'Running_A' : 'Walking_A') : H.tg ? '2H_Melee_Idle' : 'Idle', { speed: H.moving ? 1.5 : 1 }); h.live(dt, H.moving ? 1.2 : 0, H.moving && (H.go || H.tg) ? .24 : 0); if (H.moving && (H.go || H.tg)) this.dust(hp); }
     h.mix.update(dt); this.soldiers(g); for (const c of this.men.values()) c.mix.update(dt); this.zuhre.play(g.over === 'win' ? 'Cheer' : 'Idle'); this.zuhre.mix.update(dt);
     // Mermiler
     const sh = new Set(); for (const s of g.shots) {
@@ -156,15 +172,17 @@ export class Savas {
   event(e, g) { // motor olaylarının görüntüsü
     const fx = this.fx, p = e.x != null ? this.put(e.x, e.y) : null, num = (s, o) => { if (this.nums.length < 46) this.nums.push({ s, p: p.clone().add(new T.Vector3(Math.random() * .6 - .3, 1.3, 0)), t: 0, l: .7, c: '#fff', z: 15, ...o }); };
     switch (e.k) {
-      case 'dmg': if (e.crit) { num(e.n + '!', { c: '#ffd23f', z: 23, l: .9 }); fx.glow(p.x, p.y + .7, p.z, 1.6, '#ffd23f', .16); } else if (e.n >= 4) num('' + e.n, { c: '#fff', z: e.n > 40 ? 18 : 14 }); break;
+      case 'dmg': { const c = this.en.get(e.id); if (c) c.rec = Math.min(1, (c.rec || 0) + (e.type === 'boss' ? .15 : e.crit || e.n > 20 ? .9 : .45)); if (e.crit) { num(e.n + '!', { c: '#ffd23f', z: 23, l: .9 }); fx.glow(p.x, p.y + .7, p.z, 1.6, '#ffd23f', .16); } else if (e.n >= 45) num('' + e.n, { c: '#fff', z: 17 }); break; }
       case 'spawn': fx.burst(p.x, p.y, p.z, e.mid ? 16 : 9, [this.L.edge, '#5a4636', '#7dffb0'], { v: 2, up: 4 }); fx.ring(p.x, p.y + .1, p.z, 1.1, '#4aff9a', .5); break;
       case 'boss': fx.burst(p.x, p.y, p.z, 50, [this.L.edge, '#3a2a2a', '#ff5a3a'], { v: 5, up: 8, size: 2 }); fx.ring(p.x, p.y + .1, p.z, 5, '#ff3a2a', 1); this.shake = 1.1; break;
-      case 'die': { const c = this.en.get(e.id), col = e.type === 'hayalet' ? ['#7dffe0', '#d0fff4'] : ['#fff6e0', '#e0d0b0', '#7dffb0']; if (e.type === 'boss') { this.shake = 1.4; this.slow = .22; this.slowT = 1.5; fx.burst(p.x, p.y + 1, p.z, 80, ['#ffd23f', '#ff7a3a', '#fff'], { v: 7, up: 9, size: 2, life: 1.2 }); fx.glow(p.x, p.y + 1, p.z, 9, '#ffb347', .8); fx.ring(p.x, p.y + .2, p.z, 7, '#ffd23f', .9); } else { fx.burst(p.x, p.y + .5, p.z, 9, col, { v: 2.6, up: 4 }); fx.glow(p.x, p.y + .6, p.z, 1.3, '#7dffb0', .25); if (c?.type === 'zirhli') this.stop = .05; } break; }
-      case 'leak': { const c = this.en.get(e.id); if (c) c.gone = true; const f = this.fener.position; fx.glow(f.x, 2, f.z, 5, '#ff3a2a', .5); fx.burst(f.x, 1.5, f.z, 14, ['#ff5a3a', '#6a6a72'], { v: 4, up: 5 }); this.shake = .8; break; }
+      case 'die': { const c = this.en.get(e.id), col = e.type === 'hayalet' ? ['#7dffe0', '#d0fff4'] : ['#fff6e0', '#e0d0b0', '#7dffb0']; if (e.type === 'boss') { this.shake = 1.4; this.slow = .22; this.slowT = 1.5; fx.burst(p.x, p.y + 1, p.z, 80, ['#ffd23f', '#ff7a3a', '#fff'], { v: 7, up: 9, size: 2, life: 1.2 }); fx.glow(p.x, p.y + 1, p.z, 9, '#ffb347', .8); fx.ring(p.x, p.y + .2, p.z, 7, '#ffd23f', .9); } else { fx.burst(p.x, p.y + .5, p.z, 9, col, { v: 2.6, up: 4 }); fx.glow(p.x, p.y + .6, p.z, 1.3, '#7dffb0', .25); if (c && e.big && !D.enemies[e.type].fly) { const m = Math.hypot(e.hx, e.hy) || 1, v = 3 + Math.random() * 3; c.fly3 = new T.Vector3(e.hx / m * v, 5 + Math.random() * 2.5, e.hy / m * v); c.fly3.s = 1; } if (c?.type === 'zirhli') this.stop = .05; } break; }
+      case 'leak': { const c = this.en.get(e.id); if (c) c.leak = true; const f = this.fener.position; fx.glow(f.x, 2, f.z, 5, '#ff3a2a', .5); fx.burst(f.x, 1.5, f.z, 14, ['#ff5a3a', '#6a6a72'], { v: 4, up: 5 }); this.shake = .8; break; }
       case 'hit': if (e.type === 'top') { fx.burst(p.x, p.y + .2, p.z, e.burn ? 20 : 14, e.burn ? ['#ff7a2a', '#ffd23f', '#ff4a1a'] : [this.L.edge, '#8a8580', '#fff0c8'], { v: 4, up: 5 }); fx.ring(p.x, p.y + .1, p.z, e.r / U, e.burn ? '#ff7a2a' : '#ffcf8a', .35); fx.glow(p.x, p.y + .4, p.z, 2.4, '#ff9a4a', .2); this.shake = Math.max(this.shake, e.r > 60 ? .4 : .2); }
         else if (e.type === 'buz') { fx.ring(p.x, p.y + .1, p.z, e.r / U, '#58cfff', .4, true); fx.burst(p.x, p.y + .5, p.z, 8, ['#d8fbff', '#7fe3ff'], { v: 2.6, up: 3 }); } else fx.glow(p.x, p.y + .7, p.z, .8, '#ffe9b0', .12); break;
       case 'bolt': { const w = this.tw[e.i]; if (!w) break; let a = new T.Vector3(w.o.position.x, w.o.position.y + w.top, w.o.position.z); e.pts.forEach(([x, y, f]) => { const b = this.put(x, y); b.y += f ? 1.5 : .7; if (e.beam) { fx.beam(a, b, .42, '#ffb52e', .3); fx.beam(a, b, .16, '#fff', .24); } else fx.bolt(a, b, '#ff4fc3'); fx.glow(b.x, b.y, b.z, e.beam ? 2.6 : 1.7, e.beam ? '#ffc84d' : '#ff6fd0', .25); a = b; }); break; }
-      case 'slash': if (e.hero) { fx.glow(p.x, p.y + .7, p.z, 1.3, '#fff0c0', .14); fx.burst(p.x, p.y + .6, p.z, 4, ['#fff', '#ffd23f'], { v: 3, up: 2, life: .3 }); } break;
+      case 'gor': num('!', { c: e.hero ? '#ffe28a' : '#ff6a4d', z: 28, l: .6 }); break;
+      case 'bite': fx.burst(p.x, p.y + .9, p.z, 5, ['#ff5a3a', '#ffd0b0'], { v: 2.4, up: 2, life: .3 }); if (e.type === 'boss') this.shake = Math.max(this.shake, .5); break;
+      case 'slash': fx.arc(wx(e.ux), .95, wz(e.uy), e.x - e.ux, e.y - e.uy, e.big ? 2.5 : e.hero ? 1.75 : 1.15, e.big ? '#ffd23f' : e.hero ? '#fff2c0' : '#cfe4ff', e.big ? .3 : .18); if (e.big) { fx.ring(p.x, p.y + .1, p.z, 2, '#ffd23f', .3); this.stop = .045; this.shake = Math.max(this.shake, .35); } if (e.hero) { fx.glow(p.x, p.y + .7, p.z, 1.3, '#fff0c0', .14); fx.burst(p.x, p.y + .6, p.z, 4, ['#fff', '#ffd23f'], { v: 3, up: 2, life: .3 }); } break;
       case 'kasirga': fx.ring(p.x, p.y + .3, p.z, e.r / U, '#ffe28a', .45); fx.ring(p.x, p.y + .2, p.z, e.r / U * .8, '#ffb347', .55, true); for (let i = 0; i < 34; i++) { const a = i / 34 * 6.3; fx.bit(p.x + Math.cos(a), p.y + .5, p.z + Math.sin(a), Math.cos(a + 1.1) * 7, 2 + Math.random() * 2, Math.sin(a + 1.1) * 7, i % 2 ? '#ffe28a' : '#fff', 1.3, .5, 4); } this.shake = .45; break;
       case 'meteor': { const o = prop('rock_single_E'); o.scale.setScalar(5); this.s.add(o); this.meteors.push({ o, p, t: e.t, T: e.t }); fx.ring(p.x, p.y + .12, p.z, 3, '#ff5a2a', e.t); break; }
       case 'boom': fx.burst(p.x, p.y + .3, p.z, 46, ['#ff7a2a', '#ffd23f', '#5a4636', '#ff4a1a'], { v: 6.5, up: 9, size: 1.7, life: .9 }); fx.glow(p.x, p.y + .8, p.z, 7, '#ff9a3a', .45); fx.glow(p.x, p.y + .6, p.z, 4, '#fff', .2); fx.ring(p.x, p.y + .15, p.z, e.r / U * 1.15, '#ffb347', .5); fx.ring(p.x, p.y + .12, p.z, e.r / U, '#ff5a1a', .8, true); this.shake = 1; this.stop = .06; break;
