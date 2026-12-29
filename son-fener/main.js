@@ -16,6 +16,8 @@ function ayarla() { const A = save.ayar; ses.muzik = A.muzik; ses.efekt = A.efek
 const golge = () => { for (const x of [sc, map]) x?.s?.traverse(o => { if (o.isDirectionalLight) o.castShadow = save.ayar.kalite !== 'hafif'; }); };
 ses.muzik = save.ayar.muzik; ses.efekt = save.ayar.efekt; document.body.classList.toggle('buyuk', save.ayar.buyuk);
 
+if (uygulama) document.documentElement.classList.add('uyg');
+
 // Çizici ve kamera
 const cv = $('cv'), R = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }), top2 = $('ustcv').getContext('2d'), cam = new T.PerspectiveCamera(34, 1, .5, 140);
 R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; let quality = Math.min(save.ayar.kalite === 'hafif' ? 1 : 2, devicePixelRatio || 1), W = 1, Hh = 1;
@@ -38,10 +40,10 @@ function resize() {
 }
 function frameCam(now) {
   if (screen === 'savas' && sc) {
-    const L = D.levels[g.li], v = [new T.Vector3(0, 0, -14.8), new T.Vector3(0, 0, 14.8)]; for (const p of E.path(g.li).pts) if (p.y > 0) v.push(new T.Vector3(wx(p.x) - 1, 0, wz(p.y)), new T.Vector3(wx(p.x) + 1, 0, wz(p.y))); for (const [x, y] of L.spots) v.push(new T.Vector3(wx(x) - 1.3, 0, wz(y)), new T.Vector3(wx(x) + 1.3, 0, wz(y)));
+    const L = D.levels[g.li], v = [new T.Vector3(0, 0, -14.8), new T.Vector3(0, 0, 14.8)]; for (const p of E.path(g.li).pts) if (p.y > 0) v.push(new T.Vector3(wx(p.x) - 1, 0, wz(p.y)), new T.Vector3(wx(p.x) + 1, 0, wz(p.y))); for (const [x, y] of L.spots) v.push(new T.Vector3(wx(x) - 1.3, 0, wz(y) + 1.2), new T.Vector3(wx(x) + 1.3, 0, wz(y) + 1.2)); // en alttaki yer de kartların üstünde kalır
     { const e = L.path.at(-1); for (const x of [-46, 50]) v.push(new T.Vector3(wx(e[0] + (e[0] > 300 ? -x : x)), 0, wz(e[1] + 20))); } // fener ve Zühre de sığar
     const u = document.querySelector('.ust').getBoundingClientRect().bottom, p0 = E.at(g.li, E.path(g.li).start); // girişte çıkan düşmanın başı üst kutuların altında kalmasın
-    v.push(new T.Vector3(wx(p0.x), 2.7, wz(p0.y))); { const e = L.path.at(-1)[0]; sc.zuhre.o.position.x = wx(e + (e > 300 && !sc.cine ? -44 : 44)); } sc.play = fit(v, 57, Math.max(58, u + 4), 92, 2); if (sc.cine) { const f = sc.fener.position, asp = Math.min(1, W / Hh), d = Math.max(10, 5.9 / (2 * Math.tan(cam.fov * Math.PI / 360) * asp)); sc.cam = [new T.Vector3(f.x + 1.5, 3.4 + d * .12, f.z + d), new T.Vector3(f.x, 2.4 - d * .13, f.z)]; } else sc.cam = sc.play; go(...sc.cam, 3, now);
+    v.push(new T.Vector3(wx(p0.x), 2.7, wz(p0.y))); { const e = L.path.at(-1)[0]; sc.zuhre.o.position.x = wx(e + (e > 300 && !sc.cine ? -44 : 44)); } sc.play = fit(v, 57, Math.max(58, u + 4), 126 + (parseFloat(getComputedStyle($('komut')).paddingBottom) || 14) - 14, 2); if (sc.cine) { const f = sc.fener.position, asp = Math.min(1, W / Hh), d = Math.max(10, 5.9 / (2 * Math.tan(cam.fov * Math.PI / 360) * asp)); sc.cam = [new T.Vector3(f.x + 1.5, 3.4 + d * .12, f.z + d), new T.Vector3(f.x, 2.4 - d * .13, f.z)]; } else sc.cam = sc.play; go(...sc.cam, 3, now);
   }
   if (screen === 'harita' && map) { const v = []; for (const y of map.yer) for (const x of [-2.3, 2.3]) v.push(new T.Vector3(y.p[0] + x, 0, y.p[1] + 1.9), new T.Vector3(y.p[0] + x, 1, y.p[1] - 2.4)); map.cam = fit(v, 52, 124, ($('harita').hidden ? altBoy : altBoy = $('bolge').offsetHeight) + 60, 4); const F = map.fresh; if (F) { const y = map.yer[F.i].p, d = Math.max(15, 7 / Math.min(1, W / Hh)); go(new T.Vector3(y[0] + 1, d * .62, y[1] + d * .78), new T.Vector3(y[0], 0, y[1] + .8), 2.4, now); } else go(...map.cam, 2.2, now); }
 }
@@ -191,12 +193,12 @@ function tanit(types, baslik, not = '') { box(`<h2>${baslik}</h2>${not ? `<p cla
 let gk = ''; function gelecek() { // sıradaki dalganın düşmanları
   const el = $('gelecek'), V = E.canCall(g) && sel == null ? E.wave(g) : null, m = g.mod && D.gates[g.mod.id], gece = V && E.night(g, g.wave), key = V ? g.wave + (g.mod?.id || '') + (V.list.find(l => l[0] === 'kurt')?.[1] || '') : m?.win ? 'm' + g.mod.id : ''; if (key === gk) return; gk = key; el.hidden = !key; if (!key) return;
   const sum = {}; for (const [t, n] of V?.list || []) sum[t] = (sum[t] || 0) + n;
-  el.classList.toggle('sik', Object.keys(sum).length > 3); el.innerHTML = (V ? `<small class="${gece ? 'gece' : ''}">${gece ? ico('ay') + 'Gece dalgası' : 'Gelecek dalga'}</small><span>${Object.entries(sum).map(([t, n]) => `<i><img src="${thumbs['d_' + t]}" alt="${D.enemies[t].name}"><b>${n}</b></i>`).join('')}</span>` : '') + (m?.win ? `<em>${m.name}: ${m.prize}</em>` : '');
+  el.classList.toggle('sik', Object.keys(sum).length > 3); el.innerHTML = (V ? `${m?.win ? '' : `<small class="${gece ? 'gece' : ''}">${gece ? ico('ay') : 'Gelecek<br>dalga'}</small>`}<span>${Object.entries(sum).map(([t, n]) => `<i><img src="${thumbs['d_' + t]}" alt="${D.enemies[t].name}"><b>${n}</b></i>`).join('')}</span>` : '') ; if (m?.win) el.insertAdjacentHTML('afterbegin', `<em>${m.name}: ${m.prize}</em>`);
 }
 $('gelecek').onclick = () => { const V = g && E.canCall(g) && E.wave(g); if (!V) return; cal('tik'); paused = true; tanit([...new Set(V.list.map(l => l[0]))], E.night(g, g.wave) ? 'Gece dalgası' : 'Gelecek dalga', E.night(g, g.wave) ? GECE : ''); };
 const GECE = 'Karanlıkta düşmanlar hızlanır ama daha çok altın verir. Işığın dışındaki kule yakını görür. Toprak’ın meşalesi, Büyücü, Alev ve Işık kuleleri çevreyi aydınlatır.';
 const acik = id => g?.gun || D.towers[id].need == null || save.stars[D.towers[id].need] > 0; // kule kazanılmış mı
-function strip() { const l = (g.hero.guc || []).map(id => `<span class="epic"><img src="${thumbs['p_' + id]}" alt="${D.powers[id].name}"></span>`).concat(Object.entries(g.cards).filter(([id]) => id !== 'altin' && id !== 'can').map(([id, n]) => `<span class="${D.cards[id].epic ? 'epic' : ''}">${face(D.cards[id].icon)}${n > 1 ? `<b>${n}</b>` : ''}</span>`)); $('kartSerit').innerHTML = (l.length > 6 ? [...l.slice(0, 5), `<span class="cok">+${l.length - 5}</span>`] : l).join(''); }
+function strip() { const l = (g.hero.guc || []).map(id => `<span class="epic"><img src="${thumbs['p_' + id]}" alt="${D.powers[id].name}"></span>`).concat(Object.entries(g.cards).filter(([id]) => id !== 'altin' && id !== 'can').map(([id, n]) => `<span class="${D.cards[id].epic ? 'epic' : ''}">${face(D.cards[id].icon)}${n > 1 ? `<b>${n}</b>` : ''}</span>`)); $('kartSerit').innerHTML = (l.length > 4 ? [...l.slice(0, 3), `<span class="cok">+${l.length - 3}</span>`] : l).join(''); }
 
 // Konuşmalar
 let araBit = 0, araSira = null; // savaş sürerken gelen tek satırlık söz: oyunu durdurmaz
@@ -267,15 +269,17 @@ function panel() {
   else {
     const o = E.options(t), s = E.spec(t), pw = t.men ? (E.good(g, sel, t.type) ? 1.4 : 1) * (1 + .5 * (g.cards.asker1 || 0)) : g.dmgMul * E.power(g, sel), now = stats(t.type, s, pw), rk = D.ranks[t.lvl];
     const yol = `<ol class="yol">${D.ranks.map((r, n) => `<li class="${n < t.lvl ? 'gec' : n === t.lvl ? 'sim' : ''}">${rutbe(n)}<span>${r.name}</span></li>`).join('')}</ol>`;
-    k.innerHTML = `<div class="bas kim"><span class="cer r${t.lvl}"><img src="${resim(t)}" alt="">${rutbe(t.lvl)}</span><span class="ad"><b>${t.branch != null ? s.name : D.towers[t.type].name}</b><small>${rk.name} rütbesi${E.good(g, sel, t.type) ? ` <i class="rozet">${Z.name} gücü</i>` : ''}${E.dark(g) && !t.men && !E.lit(g, sel) ? ' <i class="rozet kor">Karanlıkta</i>' : ''}</small></span><button class="yan" data-k="sat">Sat<small>+${E.refund(t, g)}</small></button><button class="kapat" data-k="kapat" aria-label="Kapat">×</button></div>${[...new Set(g.links.filter(l => l[0] === sel || l[1] === sel).map(l => l[2]))].map(k => `<p class="bagli" style="--b:${D.combos[k].color}"><b>${D.combos[k].name}</b> ${D.combos[k].info}</p>`).join('')}${yol}`
+    k.innerHTML = `<div class="bas kim"><span class="cer r${t.lvl}"><img src="${resim(t)}" alt="">${rutbe(t.lvl)}</span><span class="ad"><b>${t.branch != null ? s.name : D.towers[t.type].name}</b><small>${rk.name} rütbesi${E.good(g, sel, t.type) ? ` <i class="rozet">${Z.name} gücü</i>` : ''}${E.dark(g) && !t.men && !E.lit(g, sel) ? ' <i class="rozet kor">Karanlıkta</i>' : ''}</small></span><button class="kapat" data-k="kapat" aria-label="Kapat">×</button></div>${[...new Set(g.links.filter(l => l[0] === sel || l[1] === sel).map(l => l[2]))].map(k => `<p class="bagli" style="--b:${D.combos[k].color}"><b>${D.combos[k].name}</b> ${D.combos[k].info}</p>`).join('')}${yol}`
       + (o.length === 1 ? `<button class="kart buyut" data-k="yuk" data-n="0" data-c="${o[0].cost}"><span class="cer r${o[0].lvl}"><img src="${resim(t, o[0].lvl, o[0].branch)}" alt="">${rutbe(o[0].lvl)}</span><span class="orta"><b>${D.ranks[o[0].lvl].name} yap</b>${cubuk(t.type, now, stats(t.type, o[0], pw))}</span>${fiyat(o[0].cost)}</button>`
       : o.length ? `<p class="sec2">Usta yolunu seç</p><div class="kartlar az">${o.map((x, n) => `<button class="kart yol2" data-k="yuk" data-n="${n}" data-c="${x.cost}"><span class="cer r2"><img src="${resim(t, 2, n)}" alt="">${rutbe(2)}</span><span class="ad2"><b>${x.name}</b><small>${x.info}</small></span>${cubuk(t.type, now, stats(t.type, x, pw))}${fiyat(x.cost)}</button>`).join('')}</div>`
-      : `<div class="kart buyut tam"><span class="orta"><b>En yüksek rütbe!</b>${cubuk(t.type, now)}</span></div>`);
+      : `<div class="kart buyut tam"><span class="orta"><b>En yüksek rütbe!</b>${cubuk(t.type, now)}</span></div>`) + `<button class="satis" data-k="sat">Kuleyi sat, +${E.refund(t, g)} altın</button>`;
   }
-  const q = project(sc.pads[sel].position), over = q.y - (Hh - k.offsetHeight - 50); if (over > 0) { const d = new T.Vector3(0, 0, over * .045); go(sc.play[0].clone().add(d), sc.play[1].clone().add(d), 7); } hud();
+  const c = cam.clone(), d = new T.Vector3(), alt = Hh - k.offsetHeight - 50, y = z => { c.position.copy(sc.play[0]); c.position.z += z; c.lookAt(sc.play[1].x, sc.play[1].y, sc.play[1].z + z); c.updateMatrixWorld(); return (1 - sc.pads[sel].position.clone().project(c).y) / 2 * Hh; };
+  for (let z = 0; z < 24 && y(z) > alt; z += .5) d.z = z + .5; go(sc.play[0].clone().add(d), sc.play[1].clone().add(d), d.z ? 7 : 5); // seçilen kule menünün üstünde kalır hud();
 }
 $('kule').onclick = e => {
   const b = e.target.closest('[data-k]'); if (!b || sel == null) return; const k = b.dataset.k; let ok = true;
+  if (k === 'sat' && !(b.dataset.emin && performance.now() - b.dataset.emin > 350)) { if (!b.dataset.emin) { const eski = b.textContent; b.dataset.emin = performance.now(); b.classList.add('emin'); b.textContent = 'Emin misin? Satmak için yine dokun'; cal('tik'); setTimeout(() => { if (b.isConnected) { delete b.dataset.emin; b.classList.remove('emin'); b.textContent = eski; } }, 3000); } return; } // satış iki dokunuş ister
   if (k !== 'kapat') titre(10); if (k === 'kur') ok = E.build(g, sel, b.dataset.t); if (k === 'yuk') ok = E.upgrade(g, sel, +b.dataset.n); if (k === 'sat') E.sell(g, sel); if (!ok) { cal('hayir'); return zip('altinKutu'); } if (k !== 'yuk') sel = null; panel(); if (k === 'yuk') { const c = $('kule').querySelector('.kim .cer'); c.classList.add('parla'); }
 };
 $('cagir').onclick = () => E.callWave(g); $('ymeteor').onclick = () => { aim = !aim; cal('tik'); }; $('yisik').onclick = () => { if (E.isik(g)) titre(20); }; $('ykasirga').onclick = () => { if (E.kasirga(g)) { spun = true; titre(20); basari(sayac('kasirga')); } };
@@ -292,6 +296,9 @@ addEventListener('keydown', e => { // Windows için klavye
   const id = { q: 'ykasirga', w: 'ymeteor', e: 'yisik', ' ': 'cagir', f: 'hiz' }[e.key.toLowerCase()]; if (id && !(e.key === ' ' && document.activeElement?.matches('button'))) { e.preventDefault(); if (!$(id).disabled && !$('komut').hidden) $(id).click(); }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && screen === 'savas') { if (modal) sakla(); else pause(); } });
+// Sahaya basan parmak kalkarken altında yeni açılan düğmeye değmiş sayılmasın
+let basilan = null; addEventListener('pointerdown', e => { basilan = e.target; }, true);
+addEventListener('click', e => { if (e.detail && basilan === cv && e.target !== cv) { e.stopPropagation(); e.preventDefault(); } }, true);
 const ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(0, 1, 0), 0), hitP = new T.Vector3();
 function sirlar() { box(`<h2>Deniz sırları</h2><p>Haritada denizdekilere dokun. İlk bulduğun her sır ${D.sirIsik} ışık verir.</p><div class="adlar">${Object.entries(D.sirlar).map(([k, [ad, not]]) => save.sir[k] ? `<div><b>${ad}</b><small>${not}</small></div>` : '<div class="yok"><b>Bulunmadı</b><small>Denizlerde bir yerde</small></div>').join('')}</div><button class="ana" data-a="defter">Geri</button>`); }
 cv.addEventListener('pointerdown', e => {
