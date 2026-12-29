@@ -56,6 +56,28 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: Android-magaza-AAB, path: son-fener-uygulama/android/app/build/outputs/bundle/release/*.aab }
 
+  # APK'yı taslak sürüme koyar: yalnız depoya yazma izni olanlar görür, tek dosya olarak iner
+  teslim:
+    needs: [kurallar, android]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: .
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v7
+        with: { name: Android-deneme-APK, path: apk }
+      - run: |
+          mv apk/*.apk SonFener.apk
+          gh release view son-fener-deneme >/dev/null 2>&1 || gh release create son-fener-deneme --draft --title "Son Fener deneme" --notes "Telefonda deneme sürümü."
+          gh release upload son-fener-deneme SonFener.apk --clobber
+
   windows:
     runs-on: windows-latest
     timeout-minutes: 25
