@@ -31,16 +31,19 @@ const Engine = (() => {
   const rnd = g => { g.rs = (Math.imul(g.rs, 1664525) + 1013904223) >>> 0; return g.rs / 4294967296; };
   const has = (g, id) => g.cards[id] || 0;
 
-  function create(li, up = {}, seed = 1, { zor = 1, sonsuz = false } = {}) {
-    const L = D.levels[li], h = D.hero, k = 1 + 0.12 * (up.talim || 0), lives = L.lives + 2 * (up.sur || 0) + D.modes[zor].lives;
+  function create(li, up = {}, seed = 1, { zor = 1, sonsuz = false, gun = null } = {}) {
+    const L = D.levels[li], h = D.hero, k = 1 + 0.12 * (up.talim || 0), lives = gun?.includes('cam') ? 8 : L.lives + 2 * (up.sur || 0) + D.modes[zor].lives;
     const hp = h.hp * k, e = L.path[L.path.length - 1], x = e[0] - 42, y = e[1] + 18;
-    return { v: 5, li, zor, sonsuz, stat: {}, kacan: {}, t: 0, gold: L.gold + 15 * (up.hazine || 0) + (sonsuz ? D.endless.gold : 0), lives, maxLives: lives, wave: 0, cleared: 0, next: null, over: null, rs: seed >>> 0,
+    return { v: 5, li, zor, sonsuz, gun, iz: {}, hy: 0, stat: {}, kacan: {}, t: 0, gold: L.gold + 15 * (up.hazine || 0) + (sonsuz ? D.endless.gold : 0), lives, maxLives: lives, wave: 0, cleared: 0, next: null, over: null, rs: seed >>> 0,
       dmgMul: 1 + 0.06 * (up.celik || 0), queue: [], enemies: [], shots: [], pend: [], ev: [], id: 1, kills: 0, combo: 0, comboT: 0, best: 0,
       cards: {}, offer: null, gate: null, mod: null, links: [], towers: L.spots.map(() => null), cd: { kasirga: 0, meteor: 0, isik: 0 },
       hero: { x, y, ...(p => ({ tx: p.x, ty: p.y, go: true }))(at(li, path(li).len * 0.5)), hp, max: hp, dmg: h.dmg * k, cd: 0, dead: 0, dx: 0, dy: 1, lvl: 1, xp: 0, n: 0 } };
   }
 
-  const total = g => g.sonsuz ? 1e9 : D.levels[g.li].waves.length;
+  const deg = (g, id) => !!g.gun && g.gun.includes(id); // günün nöbetindeki değişiklikler
+  const total = g => g.gun ? D.gunun.dalga : g.sonsuz ? 1e9 : D.levels[g.li].waves.length;
+
+  const yerde = (g, k, d) => (D.levels[g.li][k] || []).some(([a, b]) => d > a && d < b);
 
   const specs = {};
   function specAt(type, lvl, branch) { // rütbesine göre kulenin sayıları
@@ -49,12 +52,12 @@ const Engine = (() => {
       ...(B.hp && { hp: Math.round(B.hp * r.hp), n: B.n + (lvl === 4 ? 1 : 0) }), ...(B.splash && { splash: B.splash * r.area }), ...(B.burn && { burn: Math.round(B.burn * r.dmg) }), ...(B.slow && { slow: Math.min(0.8, B.slow * r.area) }), ...(B.chain && { chain: B.chain + (lvl === 4 ? 1 : 0) }) }))(D.ranks[lvl]);
   }
   const spec = t => specAt(t.type, t.lvl, t.branch);
-  const range = (g, t) => spec(t).range * (t.type === 'kisla' ? 1 : (1 + 0.12 * has(g, 'menzil')) * (dark(g) && !lit(g, g.towers.indexOf(t)) ? D.light.kor : 1));
+  const range = (g, t) => spec(t).range * (t.type === 'kisla' ? 1 : (1 + 0.12 * has(g, 'menzil')) * (deg(g, 'goz') ? 1.15 : 1) * (dark(g) && !lit(g, g.towers.indexOf(t)) ? D.light.kor : 1));
   const zone = (g, i) => D.zones[D.levels[g.li].spots[i][2]];
   const good = (g, i, type) => zone(g, i).iyi.includes(type);
   const power = (g, i) => (g.towers[i] && good(g, i, g.towers[i].type) ? 1.3 : 1) * (g.towers.some((t, j) => j !== i && t && t.type === 'fener' && t.branch === 0 && near(g, i).includes(j)) ? 1.2 : 1);
   // Gece: nightEvery dalgada bir. Işığın dışındaki kule yakını görür
-  const night = (g, w) => !!D.levels[g.li].hep || w % D.nightEvery === D.nightEvery - 1; // hep: bölgede gece hiç bitmez
+  const night = (g, w) => !!D.levels[g.li].hep || (deg(g, 'gece') ? w % 2 === 1 : w % D.nightEvery === D.nightEvery - 1); // hep: bölgede gece hiç bitmez
   const dark = g => g.wave > g.cleared && night(g, g.wave - 1);
   function lights(g) {
     const e = D.levels[g.li].path.at(-1), l = [[e[0], e[1], D.light.fener]]; if (!(g.hero.dead > 0)) l.push([g.hero.x, g.hero.y, D.light.hero]);
@@ -63,6 +66,29 @@ const Engine = (() => {
   const lit = (g, i) => { const [x, y] = D.levels[g.li].spots[i]; return lights(g).some(l => hyp(l[0] - x, l[1] - y) < l[2]); };
   const aydin = (g, x, y) => lights(g).some(l => hyp(l[0] - x, l[1] - y) < l[2]);
   const gorur = (g, e) => !D.enemies[e.type].gizli || e.burnT > 0 || aydin(g, e.x, e.y); // gölge yalnız ışıkta ya da yanarken hedef olur
+  // Canlanma: her kule çevresine hayat verir. Bölgenin ne kadarı canlandı (0-1)? Çizim de aynı yarıçapı kullanır
+  const canR = t => 124 + t.lvl * 14 + (t.type === 'fener' ? 26 : 0), CAN = 0.84, ornek = {};
+  const canli = (g, x, y) => { const L = D.levels[g.li], e = L.path.at(-1); return hyp(e[0] - x, e[1] - y) < 78 * CAN || g.towers.some((t, i) => t && hyp(L.spots[i][0] - x, L.spots[i][1] - y) < canR(t) * CAN); };
+  function hayat(g) {
+    const o = ornek[g.li] ||= (() => { const l = []; for (let y = 50; y <= 590; y += 36) for (let x = 38; x <= 362; x += 36) l.push([x, y]); return l; })();
+    return Math.min(1, o.filter(q => canli(g, ...q)).length / o.length / D.hayat.tam);
+  }
+  function yesert(g) { // eşikler geçildikçe bir kez altın verir
+    const h = hayat(g); while (g.hy < D.hayat.odul.length && h >= D.hayat.odul[g.hy][0]) { const n = D.hayat.odul[g.hy++][1]; g.gold += n; g.ev.push({ k: 'hayat', n, tam: g.hy === D.hayat.odul.length }); }
+  }
+  // Kurtlar gece, canlanmamış yerlerden yola iner. Bölge canlandıkça azalır, hepsi canlanınca hiç gelmez
+  function kurtlar(g) {
+    const w = g.wave, K = D.hayat.kurt; if (!night(g, w) || (D.levels[g.li].hep && w % D.nightEvery !== D.nightEvery - 1) || (!g.li && w < K.ilk)) return null;
+    const h = hayat(g); if (h >= 1) return null; const P = path(g.li), l = []; for (let k = 0.14; k < 0.6; k += 0.02) { const q = at(g.li, k * P.len); if (!canli(g, q.x, q.y) && !yerde(g, 'tunel', k * P.len)) l.push(k); }
+    if (!l.length) return null; const x = Math.sin((w + 1) * 57.3 + g.li * 13.7) * 9871.3; return ['kurt', Math.max(1, Math.round((1 - h) * (K.n + w * K.artis) * (deg(g, 'kurt') ? 2.2 : 1))), 0.55, 4, l[Math.floor((x - Math.floor(x)) * l.length)]];
+  }
+  const iz = (g, k, n = 1) => { (g.iz ||= {})[k] = (g.iz[k] || 0) + n; };
+  // Bölge nişanları: kazanınca bakılır. Savaş sürerken de tutup tutmadığı sorulabilir
+  const NISAN = {
+    hayat: g => hayat(g) >= 1, kacak: g => !Object.keys(g.kacan || {}).length, azkule: g => (g.iz?.kule || 0) <= 7, dimdik: g => !g.iz?.dus, goksuz: g => !g.iz?.meteor,
+    acele: g => (g.iz?.erken || 0) >= 5, cesur: g => (g.iz?.tehlike || 0) >= 2, omuz: g => (g.iz?.bag || 0) >= 5, efsane: g => g.towers.some(t => t && t.lvl === 4) };
+  const nisan = (g, id) => NISAN[id](g);
+  const puan = g => Math.round(g.cleared * 100 + (g.over === 'win' ? 300 + g.lives * 15 : 0) + g.kills * 2 + hayat(g) * 200 + g.best * 5);
   const know = (g, id) => !!g.hero.guc && g.hero.guc.includes(id);
   const flag = (g, x, y) => know(g, 'sancak') && !(g.hero.dead > 0) && hyp(g.hero.x - x, g.hero.y - y) < 115;
   function learn(g, i) { // Toprak'ın seviye gücü
@@ -79,14 +105,15 @@ const Engine = (() => {
     for (let i = 0; i < n && havuz.length; i++) { const [t, , agir] = havuz.splice(Math.floor(r(i) * havuz.length), 1)[0]; out.push([t, Math.max(1, Math.round((8 + w * 0.75) / agir / Math.sqrt(n))), Math.max(0.28, Math.min(5, agir * 0.75 - w * 0.012)), i * 3.5]); }
     return out;
   }
-  const guc = (g, w) => D.levels[g.li].hpMul * D.modes[g.zor ?? 1].hp * (1 + D.levels[g.li].grow * w) * (g.sonsuz ? Math.pow(D.endless.grow, Math.max(0, w - 8)) : 1);
+  const guc = (g, w) => D.levels[g.li].hpMul * D.modes[g.zor ?? 1].hp * (g.zor === 2 ? D.levels[g.li].zorK || 1 : 1) * (g.gun ? D.gunun.can + D.gunun.artis * w : 1) * (1 + D.levels[g.li].grow * w) * (g.sonsuz ? Math.pow(D.endless.grow, Math.max(0, w - 8)) : 1);
   function wave(g) {
     const m = g.mod && g.mod.w == null ? D.gates[g.mod.id] : {}, L = g.sonsuz ? sonsuzDalga(g) : D.levels[g.li].waves[g.wave]; if (!L) return null;
-    return { hp: (m.hp || 1) * (g.sonsuz && g.wave % 10 === 9 ? Math.min(1, 0.36 + (g.wave - 9) * 0.03) : 1), speed: m.speed || 1, list: [...L.map(([t, n, ...r]) => [t, D.enemies[t].boss ? n : Math.round(n * (m.count || 1)), ...r]), ...(m.extra ? [m.extra] : [])] };
+    const ks = kurtlar(g), kal = deg(g, 'suru') ? 1.4 : 1;
+    return { hp: (m.hp || 1) * (kal > 1 ? 0.85 : 1) * (g.sonsuz && g.wave % 10 === 9 ? Math.min(1, 0.36 + (g.wave - 9) * 0.03) : 1), speed: (m.speed || 1) * (deg(g, 'telas') ? 1.18 : 1), list: [...L.map(([t, n, ...r]) => [t, D.enemies[t].boss ? n : Math.round(n * (m.count || 1) * kal), ...r]), ...(m.extra ? [m.extra] : []), ...(ks ? [ks] : [])] };
   }
   function choose(g, i) {
     const id = g.gate && g.gate[i], c = D.gates[id]; if (!c) return false;
-    g.gate = null; g.next = 12; g.mod = { id, w: null }; if (c.gold) g.gold += c.gold; if (c.lives) g.lives += c.lives;
+    if (c.danger) iz(g, 'tehlike'); g.gate = null; g.next = 12; g.mod = { id, w: null }; if (c.gold) g.gold += c.gold; if (c.lives) g.lives += c.lives;
     g.ev.push({ k: 'yol', id }); return true;
   }
   function prize(g) {
@@ -108,12 +135,13 @@ const Engine = (() => {
   function relink(g, i) {
     g.links = g.links.filter(l => l[0] !== i && l[1] !== i); const t = g.towers[i]; if (!t) return;
     for (const j of near(g, i)) { const q = g.towers[j]; if (q && q.type !== t.type) { const id = pair(t.type, q.type); g.links.push([i, j, id]); g.ev.push({ k: 'birles', id, i, j }); } }
+    (g.iz ||= {}).bag = Math.max(g.iz.bag || 0, g.links.length);
   }
 
   function callWave(g) {
     if (!canCall(g)) return false;
     const early = g.wave > g.cleared ? 25 : g.next ? Math.ceil(g.next) : 0;
-    if (early) { g.gold += early; g.ev.push({ k: 'bonus', n: early }); }
+    if (early > 4) iz(g, 'erken'); if (early) { g.gold += early; g.ev.push({ k: 'bonus', n: early }); }
     const V = wave(g); if (g.mod && g.mod.w == null) g.mod.w = g.wave;
     for (const [type, n, gap, delay, from] of V.list)
       for (let i = 0; i < n; i++) g.queue.push({ type, hp: V.hp, sp: V.speed, at: g.t + delay + i * gap, from: from ? from + (i % 5) * 0.012 : 0, w: g.wave });
@@ -139,7 +167,7 @@ const Engine = (() => {
     if (g.towers[i] || g.gold < c) return false;
     g.gold -= c; g.towers[i] = { type, lvl: 0, branch: null, cd: 0, spent: c, w: g.wave, dx: 0, dy: 1 };
     if (type === 'kisla') muster(g, i);
-    g.ev.push({ k: 'build', i }); relink(g, i); return true;
+    g.ev.push({ k: 'build', i }); relink(g, i); (g.iz ||= {}).kule = Math.max(g.iz.kule || 0, g.towers.filter(Boolean).length); yesert(g); return true;
   }
   function options(t) {
     const T = D.towers[t.type], lvl = t.lvl + 1; if (lvl >= D.ranks.length) return [];
@@ -150,16 +178,16 @@ const Engine = (() => {
     if (!o || g.gold < o.cost) return false;
     g.gold -= o.cost; t.spent += o.cost; promote(g, i, o); return true;
   }
-  function promote(g, i, o) { const t = g.towers[i]; t.lvl = o.lvl; t.branch = o.branch; if (t.type === 'kisla') muster(g, i); g.ev.push({ k: 'build', i, up: true }); }
+  function promote(g, i, o) { const t = g.towers[i]; t.lvl = o.lvl; t.branch = o.branch; if (t.type === 'kisla') muster(g, i); g.ev.push({ k: 'build', i, up: true }); yesert(g); }
   const refund = (t, g) => g && t.w === g.wave && g.wave === g.cleared ? t.spent : Math.floor(t.spent * 0.7); // yanlış kurulan kule dalga başlamadan tam para eder
   function sell(g, i) { const t = g.towers[i]; if (!t) return; g.gold += refund(t, g); g.towers[i] = null; relink(g, i); g.ev.push({ k: 'sell', i }); }
   function moveHero(g, x, y) { if (g.hero.dead) return false; g.hero.tx = Math.max(8, Math.min(D.W - 8, x)); g.hero.ty = Math.max(16, Math.min(D.H - 30, y)); g.hero.go = true; g.hero.tg = 0; g.hero.w = 0; return true; }
 
   // Yetenekler
-  const cool = (g, k) => { g.cd[k] = D.skills[k].cd * Math.pow(0.7, has(g, 'zaman')); };
+  const cool = (g, k) => { g.cd[k] = D.skills[k].cd * Math.pow(0.7, has(g, 'zaman')) * (deg(g, 'gok') ? 0.5 : 1); };
   function meteor(g, x, y) {
     if (g.cd.meteor > 0 || g.over) return false;
-    cool(g, 'meteor'); const s = D.skills.meteor;
+    cool(g, 'meteor'); iz(g, 'meteor'); const s = D.skills.meteor;
     const drop = (dx, dy, t, m) => { g.pend.push({ t, x: x + dx, y: y + dy, m }); g.ev.push({ k: 'meteor', x: x + dx, y: y + dy, t }); };
     drop(0, 0, s.fall, 1);
     if (has(g, 'yagmur')) { drop(-46, 18, s.fall + 0.25, 0.7); drop(40, -26, s.fall + 0.45, 0.7); }
@@ -178,10 +206,9 @@ const Engine = (() => {
     g.ev.push({ k: 'kasirga', x: H.x, y: H.y, r: s.radius }); return true;
   }
   const hid = e => e.spawn > 0 || e.dig > 0 || e.tun; // toprak altındaki ve tüneldeki hedef alınamaz
-  const yerde = (g, k, d) => (D.levels[g.li][k] || []).some(([a, b]) => d > a && d < b);
   const esinti = g => { const r = D.levels[g.li].ruzgar; return !!r && g.wave > g.cleared && g.t % r[0] > r[0] - r[1]; }; // rüzgâr belli aralıkla eser
   const sertlik = g => Math.min(g.li, 3 + (g.li - 3) * 0.3); // bölge ilerledikçe düşman vuruşu artar
-  const heroDmg = g => g.hero.dmg * (1 + 0.15 * (g.hero.lvl - 1)) * (1 + 0.4 * has(g, 'kahr1'));
+  const heroDmg = g => g.hero.dmg * (1 + 0.15 * (g.hero.lvl - 1)) * (1 + 0.4 * has(g, 'kahr1')) * (deg(g, 'kahraman') ? 2 : 1);
 
   const onIce = (g, d) => yerde(g, 'ice', d);
   function steam(g, e) { // ateşle buz buluşunca buhar patlar
@@ -208,12 +235,12 @@ const Engine = (() => {
     if (o.hero && know(g, 'cellat') && e.hp < e.max * 0.4) dmg *= 2.2;
     if (o.shatter && (e.slowT > 0 || e.stun > 0)) dmg *= 1.6;
     const crit = (o.type || o.hero) && rnd(g) < 0.05 + 0.12 * has(g, 'kritik'); if (crit) dmg *= 2.2;
-    const real = Math.max(dmg * 0.3, dmg - (o.pierce ? 0 : S.armor));
+    const real = Math.max(dmg * 0.3, dmg - (o.pierce ? 0 : S.armor + (deg(g, 'zirh') ? 3 : 0)));
     if (o.from) { e.hx = e.x - o.from.x; e.hy = e.y - o.from.y; } if (o.kb && !S.boss) e.kb = Math.max(e.kb || 0, o.kb * (onIce(g, e.d) ? 1.7 : 1) * (e.type === 'zirhli' ? 0.5 : e.type === 'dev' ? 0.2 : 1));
     const kim = o.hero ? 'hero' : o.type || o.kim; if (kim) (g.stat ||= {})[kim] = (g.stat[kim] || 0) + Math.min(real, e.hp);
     e.hp -= real; if (!o.quiet) { e.hit = 0.12; g.ev.push({ k: 'dmg', x: e.x, y: e.y, n: Math.round(real), crit, id: e.id }); }
     if (e.hp > 0) return;
-    let v = Math.round(S.gold * (1 + 0.3 * has(g, 'ganimet')) * (night(g, e.w) ? 1.25 : 1));
+    let v = Math.round(S.gold * (1 + 0.3 * has(g, 'ganimet')) * (deg(g, 'bereket') ? 1.35 : 1) * (night(g, e.w) ? 1.25 : 1));
     g.kills++; g.combo = g.comboT > 0 ? g.combo + 1 : 1; g.comboT = 1.3; g.best = Math.max(g.best, g.combo);
     if (g.combo % 5 === 0) { g.gold += g.combo; g.ev.push({ k: 'combo', n: g.combo }); }
     g.gold += v; g.ev.push({ k: 'die', x: e.x, y: e.y, n: v, type: e.type, id: e.id, hx: e.hx || 0, hy: e.hy || 0, big: !!(o.kb || crit || o.splash), son: e.buz > 0 ? 'buz' : e.burnT > 0 ? 'ates' : '' });
@@ -427,18 +454,19 @@ const Engine = (() => {
     g.shots = g.shots.filter(s => !s.done);
     g.enemies = g.enemies.filter(e => e.hp > 0);
 
+    if (g.ev.some(e => e.k === 'fall' && e.hero && !e.say && (e.say = true))) iz(g, 'dus');
     if (g.lives <= 0) { g.over = 'lose'; g.stars = 0; return; }
     if (g.cleared < g.wave && !g.queue.some(q => q.w <= g.cleared) && !g.enemies.some(e => e.w <= g.cleared)) {
       g.cleared++;
-      if (g.cleared === total(g)) { g.over = 'win'; const r = g.lives / g.maxLives; g.stars = r >= 0.85 ? 3 : r >= 0.45 ? 2 : 1; }
+      if (g.cleared === total(g)) { g.over = 'win'; const r = g.lives / g.maxLives; g.stars = g.geri ? 1 : r >= 0.85 ? 3 : r >= 0.45 ? 2 : 1; }
       else {
-        g.next = 12; if (g.cleared % D.offerEvery === 0) g.offer = deal(g);
+        g.next = 12; if (g.cleared % (deg(g, 'deste') ? 1 : D.offerEvery) === 0) g.offer = deal(g);
         if (g.mod && g.mod.w != null && g.mod.w < g.cleared) prize(g);
         if (g.cleared % D.gateEvery === D.gateEvery - 1) { const ids = Object.keys(D.gates), one = l => l[Math.floor(rnd(g) * l.length)]; g.gate = [one(ids.filter(k => !D.gates[k].danger)), one(ids.filter(k => D.gates[k].danger))]; }
         if (g.offer || g.gate) { g.next = null; g.ev.push({ k: 'offer' }); }
       }
     }
   }
-  return { path, at, total, create, spec, specAt, range, zone, good, power, options, refund, canCall, callWave, build, upgrade, sell, moveHero, meteor, isik, kasirga, pick, step, wave, choose, would, syn, muster, learn, night, dark, lights, lit, yerde, esinti, gorur, guc };
+  return { path, at, total, create, spec, specAt, range, zone, good, power, options, refund, canCall, callWave, build, upgrade, sell, moveHero, meteor, isik, kasirga, pick, step, wave, choose, would, syn, muster, learn, night, dark, lights, lit, yerde, esinti, gorur, guc, hayat, canR, canli, kurtlar, nisan, puan };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

@@ -39,7 +39,7 @@ export class Harita {
     }
     this.im = many('hex_grass', cells.map(c => [c.x, c.h, c.z, 0, 1, '#fff'])); s.add(this.im); this.kar = many('hex_grass', cells.map(c => [c.x, c.h, c.z, 0, 1, '#fff']), new T.MeshLambertMaterial({ flatShading: true })); s.add(this.kar); this.lit = cells.map(c => this.won(c.b) && c.b !== fresh ? 1 : 0); this.obj = new T.Object3D(); this.col = new T.Color();
     this.towers = []; this.b = YER.map(() => []); this.clouds = []; this.ppl = [];
-    YER.forEach((y, i) => { const [x, z] = y.p, won = this.won(i), f = prop('building_tower_base_blue'); f.scale.setScalar(1.5); f.position.set(x, 0, z); s.add(f); const g = this.glow(x, 2.6, z, '#ffb347', 2.6); g.visible = won && i !== fresh; this.towers.push({ f, g });
+    YER.forEach((y, i) => { const [x, z] = y.p, won = this.won(i), f = prop('building_tower_base_blue'); f.scale.setScalar(1.5); f.position.set(x, 0, z); s.add(f); const g = this.glow(x, 2.6, z, (DATA.alevler.find(q => q.id === save.alev) || DATA.alevler[0]).renk[1], 2.6); g.visible = won && i !== fresh; this.towers.push({ f, g });
       if (won && i !== fresh) this.village(i, save.stars[i0 + i], false);
       if (!this.won(i) || i === fresh) for (let k = 0; k < (i === this.next(fresh) ? 2 : 5); k++) { const c = prop(k % 2 ? 'cloud_small' : 'cloud_big', this.cm ||= new T.MeshLambertMaterial({ color: '#59608c', transparent: true, opacity: .78, depthWrite: false })); c.castShadow = false; c.scale.setScalar(.62); c.b = i; c.a = k * 1.3; c.r = i === this.next(fresh) ? 2.6 : 1.5; c.position.set(x, 2.2 + (k % 3) * .4, z); s.add(c); this.clouds.push(c); } });
     // Ağaç ve kayalar

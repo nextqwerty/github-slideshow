@@ -6,11 +6,12 @@ Dikey telefon ekranı için 3D fantastik kule savunma oyunu. Derleme gerekmez; b
 - `engine.js`: oyun kuralları (ekrandan bağımsız)
 - `varlik.js`, `sahne.js`, `efekt.js`, `harita.js`: model yükleme, savaş sahnesi, efektler, fetih haritası
 - `kapak.js`: açılış ekranının canlı sahnesi. `kapak/`: yüklenirken görünen iki resmi; sahne değişince `node arac/kapak.js` ile yeniden üretilir
-- `doga.js`: kule kuruldukça canlanan doğa: ağaçlar, çiçekler, hayvanlar. Yalnız görüntüdür, dengeye dokunmaz
+- `doga.js`: kule kuruldukça canlanan doğa: ağaçlar, çiçekler, hayvanlar. Çizim buradadır; canlanma payı, ödül ve kurtların kuralı `engine.js` içindedir
 - `ses.js`: müzik katmanları ve sesler. `ses/`: kayıtlar
 - `kayit.js`: kayıt, ayarlar, günlük görevler, başarılar, yedek kodu
 - `arac/muzik.py`: bestelerin kendisi. Gerçek çalgı kayıtlarından `ses/` dosyalarını üretir
 - `main.js`: ekranlar, kamera, dokunma, kayıt
+- `test/hayat.mjs`: canlanma, kurtlar, nişanlar ve günün nöbetini denetler. Yapılacaklar listesi `YOL-HARITASI.md` dosyasında
 - `test/yeni.mjs`: zorluk, sonsuz nöbet, kayıt, görev ve yedek kurallarını denetler. `test/sonsuz.js`: sonsuz nöbette dayanma süresini ölçer
 - `test/denge.js`: farklı oyuncu tiplerini canlandırıp dengeyi ölçer (`node test/denge.js`)
 - `test/hareket.js`: kahramanın ve askerlerin boş durmadığını denetler

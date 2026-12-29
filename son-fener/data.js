@@ -22,6 +22,7 @@ const DATA = {
     davulcu: { name: 'Davulcu',          hp: 130,  speed: 30, gold: 18,  leak: 1,  armor: 1, dps: 6,  r: 11, davul: [95, 1.35], guc: 'Davulu çaldıkça çevresindekiler hızlanır.', care: 'Sesini duyunca Meteoru ona sakla.' },
     kor:     { name: 'Kor taşıyan',      hp: 90,   speed: 37, gold: 11,  leak: 2,  armor: 0, dps: 8,  r: 10, patlar: [52, 60], guc: 'Ölünce patlar, yanındaki askerleri yakar. Ateşten etkilenmez.', care: 'Askerlere varmadan uzaktan vur.' },
     agitci:  { name: 'Ağıtçı',           hp: 165,  speed: 25, gold: 24,  leak: 2,  armor: 0, dps: 6,  r: 10, cagir: ['kemik', 2, 6, 4], guc: 'Ağıt yakar, yerden yeni erler kaldırır.', care: 'Kalabalığın arkasında kalır. Meteor ya da uzun menzil ona yetişir.' },
+    kurt:    { name: 'Aç kurt',          hp: 36,   speed: 60, gold: 8,   leak: 1,  armor: 0, dps: 9,  r: 9,  guc: 'Gece, canlanmamış yerlerden yola iner.', care: 'Kuleleri bölgeye yay. Canlanan yerden kurt çıkmaz.' },
     ayna:    { name: 'Aynadaki Toprak',  hp: 1700, speed: 18, gold: 160, leak: 20, armor: 4, dps: 44, r: 18, boss: true, yar: [5, 3.5, 90], cagir: ['golge', 2, 8, 99], guc: 'Sudan gölgeler çağırır.', care: 'Yolun ortasını ışıklandır, gölgeler açığa çıksın.' },
     karan:   { name: 'Karan',            hp: 1350, speed: 17, gold: 170, leak: 20, armor: 6, dps: 48, r: 19, boss: true, yar: [5, 3.5, 90], sur: [9, 3], cagir: ['kalkan', 2, 11, 99], guc: 'Ara ara kalkanını kaldırır, o sırada hasar almaz.', care: 'Kalkanı inince Meteoru ve Dondur’u kullan.' },
     adsiz:   { name: 'Adsız',            hp: 1900, speed: 15, gold: 200, leak: 20, armor: 4, dps: 52, r: 22, boss: true, yar: [5, 3.5, 100], dondur: [9, 3.5, 170], cagir: ['agitci', 1, 14, 99], guc: 'Kulelerin ateşini söndürür, ağıtçıları çağırır.', care: 'Güçlü kulelerini dağıt, kahraman gücünü sona sakla.' }
@@ -86,15 +87,53 @@ const DATA = {
   gorevler: [
     { id: 'avci', name: '80 düşman yen', say: 'oldu', n: 80, odul: 12 }, { id: 'usta', name: '12 kule terfi ettir', say: 'terfi', n: 12, odul: 12 }, { id: 'dalga', name: '10 dalga temizle', say: 'dalga', n: 10, odul: 12 },
     { id: 'meteor', name: 'Meteoru 6 kez kullan', say: 'meteor', n: 6, odul: 10 }, { id: 'kasirga', name: 'Kasırgayı 10 kez kullan', say: 'kasirga', n: 10, odul: 10 }, { id: 'kombo', name: '6 kez kombo yap', say: 'kombo', n: 6, odul: 12 },
-    { id: 'birles', name: '5 kule birleşimi kur', say: 'birles', n: 5, odul: 12 }, { id: 'gece', name: '2 gece dalgasını atlat', say: 'gece', n: 2, odul: 14 }, { id: 'tehlike', name: 'Bir tehlikeli kapıdan geç', say: 'tehlike', n: 1, odul: 14 }],
+    { id: 'birles', name: '5 kule birleşimi kur', say: 'birles', n: 5, odul: 12 }, { id: 'gece', name: '2 gece dalgasını atlat', say: 'gece', n: 2, odul: 14 }, { id: 'tehlike', name: 'Bir tehlikeli kapıdan geç', say: 'tehlike', n: 1, odul: 14 }, { id: 'hayat', name: 'Bir bölgeyi tamamen canlandır', say: 'hayat', n: 1, odul: 14 }, { id: 'gunun', name: 'Günün nöbetini bitir', say: 'gunun', n: 1, odul: 14 }],
   gunluk: [10, 12, 15, 18, 22, 28, 60], // yedi günlük hediye. Ara verilse de kaldığı yerden sürer
   basarilar: [
+    { id: 'dost', name: 'Orman dostu', info: '6 bölgenin dostunu bul', say: 'dost', n: 6, odul: 50 }, { id: 'kurt', name: 'Sürünün dostu', info: '40 kurdu karanlıktan kurtar', say: 'kurt', n: 40, odul: 30 }, { id: 'nisan', name: 'Nişan sandığı', info: '18 nişan topla', say: 'nisan', n: 18, odul: 80 }, { id: 'gunun', name: 'Nöbet arkadaşı', info: '5 günün nöbetini bitir', say: 'gunun', n: 5, odul: 40 },
     { id: 'ilk', name: 'İlk ışık', info: 'Bir fener yak', say: 'zafer', n: 1, odul: 15 }, { id: 'avci1', name: 'Mezar bekçisi', info: '500 düşman yen', say: 'oldu', n: 500, odul: 25 }, { id: 'avci2', name: 'Ordu yenen', info: '5000 düşman yen', say: 'oldu', n: 5000, odul: 100 },
     { id: 'boss', name: 'Dev deviren', info: 'Bir büyük düşmanı yen', say: 'boss', n: 1, odul: 40 }, { id: 'efsane', name: 'Efsane usta', info: 'Bir kuleyi Efsane yap', say: 'efsane', n: 1, odul: 25 }, { id: 'kombo', name: 'Fırtına gibi', info: '20 kombo yap', say: 'enKombo', n: 20, odul: 25 },
     { id: 'kitap', name: 'Mühendis', info: '10 kule birleşimi keşfet', say: 'kesif', n: 10, odul: 40 }, { id: 'kusursuz', name: 'Kusursuz nöbet', info: 'Hiç can kaybetmeden bir bölge kazan', say: 'kusursuz', n: 1, odul: 30 }, { id: 'zor', name: 'Çelik irade', info: 'Bir bölgeyi Zor’da kazan', say: 'zorZafer', n: 1, odul: 40 },
     { id: 'yildiz', name: 'Yıldız haritası', info: '12 yıldız topla', say: 'yildiz', n: 12, odul: 60 }, { id: 'yildiz2', name: 'Gökyüzü tamam', info: '36 yıldızın hepsini topla', say: 'yildiz', n: 36, odul: 200 }, { id: 'adlar', name: 'Ad okuyan', info: 'On iki adın hepsini bul', say: 'zafer', n: 12, odul: 120 }, { id: 'sonsuz1', name: 'Uzun gece', info: 'Sonsuz nöbette 10 dalga dayan', say: 'enSonsuz', n: 10, odul: 30 }, { id: 'sonsuz2', name: 'Sabahı gören', info: 'Sonsuz nöbette 25 dalga dayan', say: 'enSonsuz', n: 25, odul: 100 }],
   // Yenilince, en çok kaçan düşmana göre öğüt
-  ogut: { kemik: 'Yitik erler kalabalık gelir. Mancınık onları toplu ezer.', tazi: 'Rüzgârayaklar çok hızlı. Ön hatta kışla ve Buz kur.', zirhli: 'Paslı zırhı Büyücü deler.', hayalet: 'Fısıldayana yalnız Okçu, Büyücü, Buz ve Işık vurur. Arka hatta Okçu bulundur.', kalkan: 'Taşkalkana ok işlemez. Mancınık, Büyücü ya da asker kullan.', sifaci: 'Yeşilnefesi Meteorla indir, yoksa ötekiler iyileşir.', kazici: 'Toprakaltı askerlerin altından geçer. Arka hattı güçlendir.', bolunen: 'İkizruhun yarımlarını Mancınık birlikte ezer.', yavru: 'Yarımruhları alan hasarı veren kuleler ezer.', dev: 'Mezar devini Buzla yavaşlat, kulelerini en az Usta yap.', kizak: 'Ayazkayanları buzun bittiği yerde kışlayla karşıla.', buzlu: 'Buzkabuk ateşle erir. Alevli ok, Alev kulesi ya da Meteor kullan.', boss: 'Muhafıza Dondur ve Meteoru sakla, bir kuleni Efsane yap.', kaptan: 'Yakup Reis iki kuleyi dondurur. Güçlü kulelerini yola yay.', golge: 'Gölgeyi kuleler yalnız ışıkta görür. Toprak’ı yanına yolla, Işık ya da Büyücü kur.', davulcu: 'Davulcu yanındakileri hızlandırır. Meteoru önce ona sakla.', kor: 'Kor taşıyanı askerlere varmadan uzaktan vur.', agitci: 'Ağıtçı durmadan yeni er çağırır. Onu Meteorla ya da uzun menzille indir.', ayna: 'Aynadaki Toprak gölge çağırır. Yolun ortasını ışıklandır.', karan: 'Karan kalkanını kaldırınca vurma, inince bütün gücünü boşalt.', adsiz: 'Adsız kuleleri söndürür. Güçlü kulelerini fenerin çevresine dağıt.' },
+  ogut: { kurt: 'Kurtlar canlanmamış yerden iner. Kuleleri yay, bölgeyi canlandır.', kemik: 'Yitik erler kalabalık gelir. Mancınık onları toplu ezer.', tazi: 'Rüzgârayaklar çok hızlı. Ön hatta kışla ve Buz kur.', zirhli: 'Paslı zırhı Büyücü deler.', hayalet: 'Fısıldayana yalnız Okçu, Büyücü, Buz ve Işık vurur. Arka hatta Okçu bulundur.', kalkan: 'Taşkalkana ok işlemez. Mancınık, Büyücü ya da asker kullan.', sifaci: 'Yeşilnefesi Meteorla indir, yoksa ötekiler iyileşir.', kazici: 'Toprakaltı askerlerin altından geçer. Arka hattı güçlendir.', bolunen: 'İkizruhun yarımlarını Mancınık birlikte ezer.', yavru: 'Yarımruhları alan hasarı veren kuleler ezer.', dev: 'Mezar devini Buzla yavaşlat, kulelerini en az Usta yap.', kizak: 'Ayazkayanları buzun bittiği yerde kışlayla karşıla.', buzlu: 'Buzkabuk ateşle erir. Alevli ok, Alev kulesi ya da Meteor kullan.', boss: 'Muhafıza Dondur ve Meteoru sakla, bir kuleni Efsane yap.', kaptan: 'Yakup Reis iki kuleyi dondurur. Güçlü kulelerini yola yay.', golge: 'Gölgeyi kuleler yalnız ışıkta görür. Toprak’ı yanına yolla, Işık ya da Büyücü kur.', davulcu: 'Davulcu yanındakileri hızlandırır. Meteoru önce ona sakla.', kor: 'Kor taşıyanı askerlere varmadan uzaktan vur.', agitci: 'Ağıtçı durmadan yeni er çağırır. Onu Meteorla ya da uzun menzille indir.', ayna: 'Aynadaki Toprak gölge çağırır. Yolun ortasını ışıklandır.', karan: 'Karan kalkanını kaldırınca vurma, inince bütün gücünü boşalt.', adsiz: 'Adsız kuleleri söndürür. Güçlü kulelerini fenerin çevresine dağıt.' },
+
+  // Canlanma. tam: örnek noktaların ne kadarı canlanınca bölge tam sayılır. odul: [pay, altın]
+  hayat: { tam: 0.94, odul: [[0.4, 25], [0.75, 45], [1, 90]], kurt: { ilk: 5, n: 7, artis: 0.6 } },
+  // Bölge nişanları: ilki her bölgede canlandırma, öteki ikisi bölgeye göre değişir
+  nisanlar: {
+    hayat:  { name: 'Can veren',       info: 'Bölgenin tamamını canlandır' },
+    kacak:  { name: 'Kapı bekçisi',    info: 'Fenere hiç düşman ulaşmasın' },
+    azkule: { name: 'Az ama öz',       info: 'En çok 7 kuleyle kazan' },
+    dimdik: { name: 'Dimdik',          info: 'Toprak hiç düşmesin' },
+    goksuz: { name: 'Kendi elimizle',  info: 'Meteor kullanmadan kazan' },
+    acele:  { name: 'Sabırsız',        info: '5 dalgayı erken çağır' },
+    cesur:  { name: 'Gözü pek',        info: '2 tehlikeli kapıdan geç' },
+    omuz:   { name: 'Omuz omuza',      info: 'Aynı anda 5 kule birleşimi kur' },
+    efsane: { name: 'Efsane diken',    info: 'Bir kuleyi Efsane yap' }
+  },
+  nisanOdul: 10,
+  bolgeNisan: { kulkoy: ['dimdik', 'omuz'], orman: ['acele', 'kacak'], kopru: ['cesur', 'goksuz'], liman: ['azkule', 'efsane'], sazlik: ['dimdik', 'cesur'], degirmen: ['acele', 'goksuz'], ocak: ['efsane', 'kacak'], gol: ['azkule', 'omuz'], kul: ['dimdik', 'goksuz'], mezar: ['cesur', 'kacak'], kapi: ['azkule', 'acele'], burun: ['efsane', 'omuz'] },
+  // Fener alevleri: nişan topladıkça açılır, yalnız görünüştür. renk: dıştan içe
+  alevler: [
+    { id: 'kor',   name: 'Ocak ateşi', n: 0,  renk: ['#ff7a2a', '#ffb347', '#ffe9a0'], isik: '#ffb050' },
+    { id: 'gok',   name: 'Gök alevi',  n: 4,  renk: ['#2a7aff', '#47b8ff', '#d0f2ff'], isik: '#6ab8ff' },
+    { id: 'orman', name: 'Yosun alevi', n: 10, renk: ['#1fae4a', '#6fe05a', '#eaffb0'], isik: '#8af070' },
+    { id: 'gul',   name: 'Gül alevi',  n: 18, renk: ['#e02a7a', '#ff6fae', '#ffe0ee'], isik: '#ff86c0' },
+    { id: 'safak', name: 'Şafak alevi', n: 28, renk: ['#8a3aff', '#ff7ac8', '#fff2b0'], isik: '#e0a0ff' }],
+  // Her bölgenin dostu: bölgenin tamamı canlanınca deftere girer
+  dostlar: {
+    kulkoy: ['tavsan', '#fff4e4', 'Pamuk', 'Fırının önünde kırıntı bekler.'], orman: ['geyik', '#ffffff', 'Fidan', 'Dursun’un diktiği ağaçları yalnız o yemez.'], kopru: ['tavsan', '#d8b48a', 'Çakıl', 'Köprünün altında oturur, geçeni sayar.'], liman: ['geyik', '#e8eef8', 'Ayaz', 'Buza basar, hiç kaymaz.'],
+    sazlik: ['kus', '#fff0a0', 'Kamış', 'Ötmeyen düdüklere o ses verir.'], degirmen: ['tavsan', '#c8c4d0', 'Un', 'Aslında gri. Değirmende yaşayınca böyle oldu.'], ocak: ['kurt', '#b8c4ff', 'Fitil', 'Madencileri kapıya kadar geçirirdi.'], gol: ['kus', '#ffffff', 'Yansı', 'Suya bakınca iki tane olur.'],
+    kul: ['kelebek', '#ff9a5a', 'Kıvılcım', 'Külün içinden ilk o çıktı.'], mezar: ['geyik', '#d8e8d0', 'Sessiz', 'Taşların arasında dolaşır, hiçbirine basmaz.'], kapi: ['ayi', '#ffffff', 'Kapı', 'Karan ona hep bal bırakırdı.'], burun: ['kus', '#a8d8ff', 'Poyraz', 'Fırtınada bile feneri bulur.'] },
+  // Günün nöbeti: bölge, dalgalar ve üç değişiklik tarihten çıkar, o gün herkeste aynıdır
+  gunun: { dalga: 12, can: 1.1, artis: 0.07, bolge: 8, up: { celik: 3, hazine: 4, talim: 3, sur: 1 }, puanIsik: 45,
+    iyi: {
+      bereket: { name: 'Bereket', info: 'Düşmanlar %35 fazla altın bırakır', icon: 'altin' }, kahraman: { name: 'Toprak’ın günü', info: 'Toprak iki kat sert vurur', icon: 'kasirga' }, deste: { name: 'Dolu deste', info: 'Her dalgadan sonra güç kartı', icon: 'yildiz' },
+      gok: { name: 'Öfkeli gök', info: 'Yetenekler iki kat çabuk dolar', icon: 'meteor' }, goz: { name: 'Keskin göz', info: 'Kuleler %15 uzağı görür', icon: 'isik' } },
+    kotu: {
+      gece: { name: 'Uzun gece', info: 'İki dalgada bir gece olur', icon: 'ay' }, telas: { name: 'Telaş', info: 'Düşmanlar %18 hızlı', icon: 'kasirga' }, suru: { name: 'Sürü', info: 'Düşman %40 kalabalık, canı biraz az', icon: 'can' },
+      zirh: { name: 'Pas yağmuru', info: 'Bütün düşmanlar zırhlı', icon: 'yildiz' }, kurt: { name: 'Aç kış', info: 'Kurtlar iki kat gelir', icon: 'ay' }, cam: { name: 'Cam fener', info: 'Fenerin yalnız 8 canı var', icon: 'can' } } },
 
   offerEvery: 2, // kaç dalgada bir güç kartı seçilir
 
@@ -458,7 +497,7 @@ const DATA = {
               ['toprak','Kale şu tepede. Karan’a soracak çok şeyim var.']],
       hatira: ['Hatice, ebe','Adanın yarısını o doğurttu. Herkesin kulağına adını ilk o fısıldadı.'] },
     { id: 'kapi', name: 'Karan’ın Kapısı', ground: '#8f86a6', ground2: '#7e7596', road: '#c8bfd0', edge: '#544a68', tunel: [[575, 700]], kor: [[1050, 1230]],
-      gold: 370, lives: 15, hpMul: 3.6, grow: 0.32,
+      gold: 370, lives: 15, zorK: 0.92, hpMul: 3.6, grow: 0.32,
       path: [[200,-40],[200,60],[60,60],[60,170],[340,170],[340,290],[60,290],[60,520],[200,520],[200,400],[340,400],[340,590]],
       spots: [[130,115,'on'],[270,100,'on'],[130,230,'on'],[200,230,'orta'],[270,230,'orta'],[130,345,'orta'],[200,345,'orta'],[280,345,'orta'],[130,408,'orta'],[130,464,'arka'],[270,460,'arka'],[270,530,'arka'],[130,576,'arka']],
       waves: [
@@ -488,7 +527,7 @@ const DATA = {
               ['karan','Bilseydim yedi yıl kapı tutar mıydım?']],
       hatira: ['Karan, komutan','Herkesi korurken kendini unuttu. Tek dileği bir gece evinde uyumaktı.'], bekci: 'karan' },
     { id: 'burun', name: 'Aydın Burnu', ground: '#5c7796', ground2: '#4d6786', road: '#c4cbd6', edge: '#3d4d6a', hep: 'gece', ruzgar: [17, 4], camur: [[800, 910], [1010, 1170]],
-      gold: 400, lives: 15, hpMul: 3.6, grow: 0.32,
+      gold: 400, lives: 15, zorK: 0.84, hpMul: 3.6, grow: 0.32,
       path: [[55,-40],[55,75],[345,75],[345,585],[55,585],[55,190],[200,190],[200,330]],
       spots: [[125,132,'on'],[200,132,'on'],[280,132,'on'],[288,205,'on'],[288,275,'orta'],[288,345,'orta'],[288,420,'orta'],[285,525,'orta'],[200,525,'orta'],[115,525,'orta'],[115,440,'arka'],[115,370,'arka'],[115,295,'arka'],[200,430,'arka']],
       waves: [

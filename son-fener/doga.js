@@ -41,6 +41,27 @@ const BITKI = {
   cali: () => [[S0, [.34, .28, .32], [0, .22, 0], '#fff'], [S0, [.25, .21, .25], [.27, .16, .08], '#e8f4d8'], [S0, [.23, .2, .23], [-.26, .15, .05], '#e8f4d8'], ...[[.12, .44, .16], [-.14, .4, .2], [.3, .32, .2], [-.3, .28, .2], [.02, .3, .32]].map(q => [S8, [.05, .05, .05], q, '#ff6f8a', {}])],
 };
 
+// Yola inen kurt. Öteki düşmanlarla aynı arayüz: play, live, face. Yenilince ölmez, karanlıktan kurtulup ormana kaçar
+const BOS = { uKay: { value: Array.from({ length: NK }, () => new T.Vector4()) }, uT: { value: 0 } };
+export class Kurt {
+  constructor(boy = 1) {
+    V.geo.h_kurt ||= yap(MODEL.kurt()); this.o = new T.Group(); this.body = new T.Group(); this.o.add(this.body); const g = V.geo.h_kurt.clone(); this.yur = new T.InstancedBufferAttribute(new Float32Array(3), 3); g.setAttribute('aYur', this.yur);
+    this.mat = Doga.prototype.yama.call({ u: BOS }, new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }), 'hayvan'); const m = new T.InstancedMesh(g, this.mat, 1); m.setMatrixAt(0, new T.Matrix4()); m.castShadow = true; m.frustumCulled = false; this.body.add(m); this.mesh = { material: this.mat }; this.boy = boy; this.act = {};
+    this.mix = { update: dt => this.kare(dt), stopAllAction: () => { this.st = ''; } }; this.basla();
+  }
+  basla() { this.st = 'Idle'; this.ph = Math.random() * 6; this.kos = 0; this.amp = 0; this.bas = 0; this.body.position.set(0, 0, 0); this.body.rotation.set(0, 0, 0); this.body.scale.setScalar(this.boy); }
+  play(n) { if (n.startsWith('Death') && !this.st.startsWith('Death')) { this.kos = 0; this.yon = this.o.position.x < 0 ? -1 : 1; } this.st = n; }
+  live(dt, step = 0) { this.adim = step; this.lun = Math.max(0, (this.lun || 0) - dt * 4); this.rec = Math.max(0, (this.rec || 0) - dt * 4.5); }
+  kare(dt) {
+    const kac = this.st.startsWith('Death'), v = kac ? 1.6 : this.adim || 0; this.ph += dt * (v ? 5 + v * 7 : 2); this.amp += ((v ? .62 : 0) - this.amp) * Math.min(1, dt * 9); const l = this.lun > 0 ? Math.sin((1 - this.lun) * Math.PI) : 0; this.bas += ((l ? -.5 : v ? .12 : Math.sin(this.ph * .4) * .12) - this.bas) * Math.min(1, dt * 12);
+    if (kac) { this.kos += dt; this.o.rotation.y = this.yon * 1.45; this.o.rotation.x = 0; this.body.position.set(0, Math.abs(Math.sin(this.ph * .5)) * .25, this.kos * 5.2); this.body.scale.setScalar(this.boy * Math.max(.001, Math.min(1, 1.9 - this.kos * 1.5))); this.mat.color.lerp(KURTAK, Math.min(1, dt * 5)); } else { this.body.position.set(0, (v ? Math.abs(Math.sin(this.ph * .5)) * .14 : 0), l * .7 - this.rec * .25); this.body.rotation.x = -l * .2; }
+    this.yur.setXYZ(0, this.ph, this.amp, this.bas); this.yur.needsUpdate = true;
+  }
+  face(dx, dz, dt = 1) { if (!dx && !dz) return; let d = (Math.atan2(dx, dz) - this.o.rotation.y) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; this.o.rotation.y += d * Math.min(1, dt * 12); }
+}
+const KURTAK = new T.Color('#c8d8ff');
+export function hayvanModel(tur, renk) { V.geo['p_' + tur] ||= yap(MODEL[tur]()); const g = V.geo['p_' + tur], m = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, color: renk, side: tur === 'kelebek' ? T.DoubleSide : T.FrontSide })); return m; } // defterdeki resimler için duran model
+
 export class Doga {
   constructor(sc) {
     this.sc = sc; this.t = 0; this.ilk = true; const L = this.L = sc.L; this.u = { uKay: { value: Array.from({ length: NK }, () => new T.Vector4()) }, uT: { value: 0 } }; this.bahar = BAHAR[L.id] || BAHAR.kulkoy;
@@ -105,7 +126,7 @@ export class Doga {
   dokun(x, y) { let e = null; for (const a of this.hay) if (!a.kus && a.b > .5) { const d = Math.hypot(a.x - x, a.y - y); if (d < 24 && (!e || d < e.d)) e = { a, d }; } if (!e) return null; const a = e.a, p = this.sc.put(a.x, a.y); if (a.dost) { a.zip = 1; a.bas = 0; this.sc.fx.burst(p.x, 1.1, p.z, 9, ['#ff8ac0', '#ffd23f', '#ffffff'], { v: 1.6, up: 3, size: .9, life: .8, grav: 5 }); } else { a.kac = 3; } return a; }
   tick(g, dt) {
     const sc = this.sc; this.t += dt; this.u.uT.value = this.t; const K = this.kay;
-    K.forEach((k, i) => { const t = i && !k.hepsi ? g.towers[i - 1] : null; if (k.hepsi) k.h = this.zafer ? 1 : 0; else if (i) { k.h = t ? 1 : 0; if (t) k.R = 124 + t.lvl * 14 + (t.type === 'fener' ? 26 : 0); } else k.h = 1; if (g.over && !this.zafer) k.h = 0; // yenilince hayat çekilir
+    K.forEach((k, i) => { const t = i && !k.hepsi ? g.towers[i - 1] : null; if (k.hepsi) k.h = this.zafer ? 1 : 0; else if (i) { k.h = t ? 1 : 0; if (t) k.R = Engine.canR(t); } else k.h = 1; if (g.over && !this.zafer) k.h = 0; // yenilince hayat çekilir
      
       k.k = this.ilk ? k.h : k.k + clamp(k.h - k.k, -dt * .9, dt * (k.hepsi ? .32 : .62)); const r = k.R * (1 - Math.pow(1 - k.k, 2.2)); if (i && !this.ilk && k.h > k.k && !k.hepsi && dt) for (let j = 0; j < 2; j++) { const a = Math.random() * 6.3, q = r * .8, x = k.x + Math.cos(a) * q, y = k.y + Math.sin(a) * q; if (sc.near(x, y) > 20) sc.fx.bit(wx(x), .3, wz(y), 0, 1.4 + Math.random(), 0, this.bahar[1][j % 3], .9, .9, 1.5); }
       k.r = r; this.u.uKay.value[i].set(wx(k.x), wz(k.y), r / U, 0); }); this.ilk = false; if (!this.hay) return;
