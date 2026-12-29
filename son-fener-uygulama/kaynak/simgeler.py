@@ -8,4 +8,4 @@ s.save('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png'); kos
 for f in glob.glob('android/app/src/main/res/mipmap-*/ic_launcher*.png'):
     n = Image.open(f).width; (on.resize((n, n), R) if 'foreground' in f else kose(n, .5 if 'round' in f else .2)).save(f)
 for f in glob.glob('android/app/src/main/res/drawable*/splash.png') + glob.glob('ios/App/App/Assets.xcassets/Splash.imageset/*.png'):
-    w, h = Image.open(f).size; k = int(min(w, h) * (.2 if 'ios' in f else .4)); i = Image.new('RGB', (w, h), '#2f86a6'); q = kose(k, .2); i.paste(q, ((w - k) // 2, (h - k) // 2), q); i.save(f, optimize=True)
+    w, h = Image.open(f).size; k = int(min(w, h) * (.2 if 'ios' in f else .4)); i = Image.new('RGB', (w, h), '#10133a'); q = kose(k, .2); i.paste(q, ((w - k) // 2, (h - k) // 2), q); i.save(f, optimize=True)

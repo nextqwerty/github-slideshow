@@ -5,6 +5,7 @@ Dikey telefon ekranı için 3D fantastik kule savunma oyunu. Derleme gerekmez; b
 - `data.js`: bölümler, dalgalar, kuleler, güç kartları, hikâye metinleri ve bütün denge sayıları
 - `engine.js`: oyun kuralları (ekrandan bağımsız)
 - `varlik.js`, `sahne.js`, `efekt.js`, `harita.js`: model yükleme, savaş sahnesi, efektler, fetih haritası
+- `kapak.js`: açılış ekranının canlı sahnesi. `kapak/`: yüklenirken görünen iki resmi; sahne değişince `node arac/kapak.js` ile yeniden üretilir
 - `ses.js`: müzik katmanları ve sesler. `ses/`: kayıtlar
 - `kayit.js`: kayıt, ayarlar, günlük görevler, başarılar, yedek kodu
 - `arac/muzik.py`: bestelerin kendisi. Gerçek çalgı kayıtlarından `ses/` dosyalarını üretir
@@ -23,3 +24,5 @@ Dikey telefon ekranı için 3D fantastik kule savunma oyunu. Derleme gerekmez; b
 - Çizim kütüphanesi: Three.js 0.170, MIT
 
 Telefon ve bilgisayar uygulaması: `../son-fener-uygulama`
+
+Logo harfleri Almendra Bold yazı tipinden çizildi (SIL Open Font License).

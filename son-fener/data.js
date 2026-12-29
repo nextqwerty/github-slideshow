@@ -523,6 +523,13 @@ const DATA = {
   yer: { ice: 'Buz: düşman kayar', camur: 'Çamur: düşman yavaşlar, ateş tutmaz', tunel: 'Tünel: içindekine kimse vuramaz', kor: 'Kor: düşman yanar ama koşar', ruzgar: 'Rüzgâr: esince herkes hızlanır', hep: 'Bitmeyen gece: ışığını yanında taşı' },
   people: { zuhre: 'Zühre, son fenerci', toprak: 'Toprak', muhafiz: 'Köprü Muhafızı', kaptan: 'Yakup Reis', ayna: 'Aynadaki', karan: 'Karan', adsiz: 'Adsız' },
   yuz: { zuhre: 'zuhre', toprak: 'hero', muhafiz: 'd_boss', kaptan: 'd_kaptan', ayna: 'd_ayna', karan: 'd_karan', adsiz: 'd_adsiz' },
+  ipucu: [ // yükleme uzarsa açılış ekranında döner
+    'Yan yana iki kule birleşir, yeni bir güç doğar.',
+    'Yolun başına kurduğun kule ilk vurur, sona kurduğun kaçanı yakalar.',
+    'Geceleri ancak ışığın kadar görürsün. Işık kulesi kur.',
+    'Kışlanın askerleri düşmanı tutar, arkadaki kuleler vurur.',
+    'Defterde bir düşmana dokun, sesini tanı.',
+  ],
   open: [['zuhre', 'Bizim buralarda bir evin bittiğini söylemek için “ocağı söndü” derler.'],
          ['zuhre', 'Yedi yıl önce bir gecede adanın on iki ateşi birden söndü. O gün bugündür ölüler yerinde durmuyor.'],
          ['zuhre', 'Ben Zühre, son fenerci. Elimde bir çakmak, bir defter, bir de sen varsın, komutan. İlk ateşten başlayalım.']],

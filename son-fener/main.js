@@ -3,6 +3,7 @@ import * as T from './lib/three.js';
 import { load, Kisi, prop } from './varlik.js';
 import { Savas, wx, wz, alevDoku } from './sahne.js';
 import { Harita } from './harita.js';
+import { Kapak } from './kapak.js';
 import { ses, cal, gelis, olum, hazirla as sesHazirla } from './ses.js';
 import { save, store, sifirla, titre, say as sayac, gun, ilerle, biten, hediyeVar, alinacak, al, yedek, yedekYukle, uygulama } from './kayit.js';
 const $ = id => document.getElementById(id), D = DATA, E = Engine, az = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -29,10 +30,10 @@ function fit(pts, elev, top, bot, pad = 6) { // noktaların hepsi boşluğa sı�
 }
 
 // Durum
-let screen = 'yukle', g = null, sc = null, map = null, sel = null, aim = false, paused = false, speed = 1, talk = null, picked = 0, modal = false, ended = false, moved = false, acc = 0, coins = [], thumbs = {}, spun = false, altBoy = 210;
+let kapak = null, screen = 'yukle', g = null, sc = null, map = null, sel = null, aim = false, paused = false, speed = 1, talk = null, picked = 0, modal = false, ended = false, moved = false, acc = 0, coins = [], thumbs = {}, spun = false, altBoy = 210;
 function resize() {
   W = innerWidth; Hh = innerHeight; if (!W || !Hh) return; R.setPixelRatio(quality); R.setSize(W, Hh, false); cam.aspect = W / Hh; cam.updateProjectionMatrix();
-  const c = $('ustcv'), k = Math.min(2, devicePixelRatio || 1); c.width = W * k; c.height = Hh * k; top2.setTransform(k, 0, 0, k, 0, 0); frameCam(true);
+  const c = $('ustcv'), k = Math.min(2, devicePixelRatio || 1); c.width = W * k; c.height = Hh * k; top2.setTransform(k, 0, 0, k, 0, 0); kapak?.boyut(W, Hh); frameCam(true);
 }
 function frameCam(now) {
   if (screen === 'savas' && sc) {
@@ -323,6 +324,7 @@ function frame(now) {
   }
   const s = 1 - Math.exp(-dt * view.v), far = view.p.distanceTo(view.t), F = (screen === 'harita' ? map : sc)?.s.fog; if (F) { F.near = far + 8; F.far = far + 46; } cam.far = far + 90; cam.updateProjectionMatrix(); view.p.lerp(view.P, s); view.t.lerp(view.G, s); cam.position.copy(view.p); cam.lookAt(view.t);
   if (sc && sc.shake > 0 && !az && save.ayar.sars) { const a = sc.shake * sc.shake * .35; cam.position.x += Math.sin(now * .09) * a; cam.position.y += Math.cos(now * .11) * a; } cam.updateMatrixWorld();
+  if (screen === 'kapak' && kapak) { kapak.tick(raw, az); R.render(kapak.s, kapak.cam); return; }
   const S = screen === 'harita' ? map?.s : sc?.s; if (S) R.render(S, cam); overlay(dt);
 }
 
@@ -344,12 +346,36 @@ function portraits() { // kart ve kule resimleri 3D modellerden çekilir
 let glowTex; function Savas0() { const k = new Kisi('sovalye', .8); k.play('2H_Melee_Idle'); k.mix.update(.2); return k.o; }
 
 function boot(s) {
+  if (s?.g?.v === 5) { basla(s); $('yukle').remove(); return; } // sayfa savaşın ortasında yenilendi: kapak araya girmez
+  let ara = null; try { ara = JSON.parse(localStorage.getItem(SK)); } catch { } const savas = ara?.v === 5 && !ara.over, n = save.stars.filter(Boolean).length, N = D.levels.length;
+  kapak = new Kapak(n); screen = 'kapak'; resize(); requestAnimationFrame(frame);
+  soz(savas ? `${D.levels[ara.li].name} seni bekliyor.<br>Savaş kaldığı yerde.` : n >= N ? 'On iki ateşin hepsi yanıyor.<br>Ada bu gece uyuyor.' : n ? `Ufukta ${n} ateş yanıyor.<br>${N - n} ocak hâlâ karanlık.` : SOZ);
+  $('yukleYazi').textContent = n || savas ? 'Devam et' : 'Başla'; $('girBtn').disabled = false; $('yukle').classList.add('hazir');
+  $('yukle').addEventListener('click', () => { // tek dokunuş: alev parlar, oyun açılır, müzik başlar
+    const y = $('yukle'), t0 = performance.now(); y.classList.add('gidiyor'); titre(30);
+    const art = t => { if (!kapak) return; kapak.at = Math.min(1, (t - t0) / 380); requestAnimationFrame(art); }; if (!az) requestAnimationFrame(art);
+    setTimeout(() => { basla(null); kapak.dispose(); kapak = null; y.classList.add('bitti'); setTimeout(() => y.remove(), 520); }, az ? 0 : 430);
+  }, { once: true });
+}
+function basla(s) {
   if (!s?.g) try { s = { g: JSON.parse(localStorage.getItem(SK)) }; } catch {}
   if (s?.g?.v === 5 && !s.g.over) { g = s.g; g.towers.forEach((t, i) => t?.men && E.muster(g, i)); enter(); pause(); } else { goMap(); if (!save.stars.some(Boolean) && !save.seen3d.giris) { $('harita').hidden = true; say(D.open, () => { save.seen3d.giris = true; store(); $('harita').hidden = false; }); } }
-  $('yukle').remove(); golge(); resize(); requestAnimationFrame(frame);
+  golge(); resize(); if (!kapak) requestAnimationFrame(frame);
 }
+
+// Açılış ekranı: fener yüklendikçe yanar, dokunulan yerden kıvılcım çıkar, uzun sürerse ipuçları döner
+const SOZ = $('soz').innerHTML, soz = h => { clearInterval(ipT); $('soz').innerHTML = h; }; let ipN = 0;
+const ipT = setInterval(() => { $('soz').textContent = D.ipucu[ipN++ % D.ipucu.length]; }, 4200);
+{ const y = $('yukle'), k = $('kivilcim'), x = k.getContext('2d'), P = []; let son = 0, bek = 0, yan = 0; y.yan = v => { yan = v; };
+  const at = (px, py, n, hiz) => { for (let i = 0; i < n && P.length < 160; i++) { const a = Math.random() * 6.28, v = hiz * (.3 + Math.random()); P.push({ x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, t: 0, o: 1 + Math.random() * 1.8, r: 1 + Math.random() * 2.2, f: Math.random() * 6 }); } };
+  y.addEventListener('pointerdown', e => az || at(e.clientX, e.clientY, 22, 110));
+  const kare = t => { if (!y.isConnected) return; requestAnimationFrame(kare); const dt = Math.min(.05, (t - son) / 1000), w = innerWidth, h = innerHeight, m = Math.max(w, h), q = Math.min(2, devicePixelRatio || 1); son = t; if (k.width !== Math.round(w * q) || k.height !== Math.round(h * q)) { k.width = Math.round(w * q); k.height = Math.round(h * q); }
+    if ((bek += dt * 16 * yan) > 1) { bek = 0; at(w / 2 + (Math.random() - .5) * m * .09, m * .425 - (m - h) * .62, 1, 26); }
+    x.setTransform(q, 0, 0, q, 0, 0); x.clearRect(0, 0, w, h); x.globalCompositeOperation = 'lighter';
+    for (let i = P.length; i--;) { const p = P[i]; p.t += dt; if (p.t > p.o) { P.splice(i, 1); continue; } p.vx += Math.sin(t / 400 + p.f) * 30 * dt; p.vy -= 26 * dt; p.x += p.vx * dt; p.y += p.vy * dt; const u = 1 - p.t / p.o; x.fillStyle = `rgba(255,${120 + u * 110 | 0},${60 * u | 0},${u})`; x.beginPath(); x.arc(p.x, p.y, p.r * (.4 + u * .6), 0, 7); x.fill(); } };
+  if (!az) requestAnimationFrame(kare); }
 try {
-  await load(p => { $('yukleBar').style.width = Math.max(3, p * 100) + '%'; });
+  await load(p => { $('yukleBar').style.transform = `scaleX(${Math.max(.03, p)})`; $('yanik').style.opacity = p * p; $('yukle').yan(p * p); });
   const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), d = x.createRadialGradient(32, 32, 0, 32, 32, 32); d.addColorStop(0, '#fff'); d.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = d; x.fillRect(0, 0, 64, 64); glowTex = new T.CanvasTexture(c);
   const p0 = performance.now(); portraits(); window.sonFener.resimMs = performance.now() - p0; W = innerWidth; Hh = innerHeight; cam.aspect = W / Hh; cam.updateProjectionMatrix();
   const hot = window.claude?.hot; hot?.snapshot?.(() => ({ g })); hot?.ready ? hot.ready(boot) : boot(hot?.data);

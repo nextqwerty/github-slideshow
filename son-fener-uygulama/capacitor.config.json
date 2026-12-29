@@ -2,8 +2,8 @@
   "appId": "com.sonfener.oyun",
   "appName": "Son Fener",
   "webDir": "www",
-  "backgroundColor": "#2f86a6",
+  "backgroundColor": "#10133a",
   "android": { "allowMixedContent": false },
   "ios": { "contentInset": "never", "scrollEnabled": false },
-  "plugins": { "SplashScreen": { "launchAutoHide": true, "launchShowDuration": 400, "backgroundColor": "#2f86a6" }, "SystemBars": { "hidden": true } }
+  "plugins": { "SplashScreen": { "launchAutoHide": true, "launchShowDuration": 400, "backgroundColor": "#10133a" }, "SystemBars": { "hidden": true } }
 }
