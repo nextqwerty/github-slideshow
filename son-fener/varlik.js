@@ -62,6 +62,7 @@ export function many(name, list, mat = V.mat.dunya) {
 }
 
 // Animasyonlu karakter
+const ES = { Idle_Combat: '2H_Melee_Idle', Running_C: 'Running_A', Walking_D_Skeletons: 'Walking_A', Spawn_Ground_Skeletons: 'Lie_StandUp', Hit_A: 'Idle', Taunt: 'Cheer', Death_B: 'Death_A', Death_C_Skeletons: 'Death_A', Spellcasting: 'Spellcast_Raise' }; // insan bedenli düşmanların hareketleri
 export class Kisi {
   constructor(name, scale, own) {
     this.name = name; this.fam = V.chr[name].getObjectByName('govde').material.length ? 'iskelet:' : 'insan:';
@@ -71,7 +72,7 @@ export class Kisi {
   }
   get mat() { const m = this.mesh.material; return Array.isArray(m) ? m[0] : m; }
   play(n, { once = false, speed = 1, fade = 0.15, again = false } = {}) {
-    const a = this.act[n] || (this.act[n] = this.mix.clipAction(V.anim[this.fam + n])); a.timeScale = speed;
+    const a = this.act[n] || (this.act[n] = this.mix.clipAction(V.anim[this.fam + n] || V.anim[this.fam + ES[n]])); a.timeScale = speed;
     if (this.cur === a && !again) return a;
     a.reset(); a.setLoop(once ? T.LoopOnce : T.LoopRepeat); a.clampWhenFinished = once; a.play();
     if (this.cur && this.cur !== a) { fade ? this.cur.crossFadeTo(a, fade, false) : this.cur.stop(); } this.cur = a; return a;

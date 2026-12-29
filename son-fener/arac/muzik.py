@@ -214,5 +214,43 @@ def kisa():  # kısa ezgiler ve oyun sesleri
     bit('tik', lambda s: s.hit(cl, 0, .8, 0, .05, -5, .12), .14, wet=.03, pk=.4); bit('hayir', lambda s: (s.hit(log, 0, .9, 0, .1, -3, .3), s.hit(log, .22, .8, 0, .1, -6, .3)), .45, wet=.05, pk=.55)
     bit('can', lambda s: (s.hit(gong, 0, .5, 0, .3, 6, 1.4), s.hit(dev, 0, .8), s.line(I('tstac'), 0, 'D3:.25 C#3:.5', .9)), 1.2, wet=.2)
     bit('koy', lambda s: (s.line(I('flut'), 0, 'F5:.5 A5:.5 C6:1.5', .7), [s.n(I('arp'), k * .25, 1.5, x, .7) for k, x in enumerate((65, 69, 72, 77, 81, 84))], [s.n(I('glok'), 1 + k * .25, 1, x, .6) for k, x in enumerate((89, 93, 96))]), 2.6, 120)
-want = sys.argv[3:] or ['harita', 'savas', 'boss', 'kisa']
+def dusman():  # her düşmanın kendi gelişi (d-) ve ölümü (o-): kemik tahta, zırh demir, hayalet üfleme, dev davulla konuşur
+    def bit(name, fn, sec=1, bpm=120, wet=.25, pk=.75):
+        s = Song(bpm, 1, zlib.crc32(name.encode())); s.L = int(sec * SR); s.dry = np.zeros((s.L + 2 * SR, 2)); s.wet = np.zeros_like(s.dry); fn(s); x = s.mix(False, wet)[:int(sec * SR)]; save(x / np.abs(x).max() * pk, name, False, 6, SR)
+    V1, PC = 'VSCO 1 Percussion/', 'Percussion/'; dev, bd = DEV(), P(PC + 'BDrumNewhit_v[567]*.wav'); anv, brk, cl = P(PC + 'Anvil*.wav'), P(PC + 'BrakeDrum1*.wav'), P(PC + 'Claves1*.wav'); log, logh = P(PC + 'LogDrumLo_MedM*.wav'), P(PC + 'LogDrumHi_MedM*.wav')
+    guiro, rat, ten = P(PC + 'Guiro-*.wav'), P(PC + 'Ratchet1-*.wav'), P(V1 + 'drums/tenor/tenor_lower/tenor*.wav'); gong, bow, scr = P(V1 + 'varMetal/Gong/gong_hit_*f*.wav'), P(PC + 'susCymb1-bow*.wav'), P(PC + 'gongscrape*.wav'); tri, bell, conga, clash = P(PC + 'Triangle6-Hit_*.wav'), P(PC + 'BellTree*.wav'), P(PC + 'Conga-HitN*.wav'), P(V1 + 'varMetal/Cymbals/clash/crash_hit_f*.wav')
+    def seq(s, ins, notes, d, dur, vel=.8, at=0): [s.n(ins, at + k * d, dur, x, vel) for k, x in enumerate(notes)]
+    # gelişler
+    bit('d-kemik', lambda s: (seq(s, I('mar'), (50, 53, 49, 52, 47), .17, .15), [s.hit(cl, k * .17 + .04, .35, 0, .1, -7) for k in range(5)]), .8)
+    bit('d-tazi', lambda s: ([s.hit(conga, k * .14, .8 - k * .05, 0, .1, -3) for k in range(6)], s.line(I('cello'), 0, 'D3:.3 F3:.3 D3:.6', .9)), .9, 130)
+    bit('d-zirhli', lambda s: ([(s.hit(brk, k, .5, 0, .2, -6), s.hit(dev, k, .5, 0, .2, -2, .5)) for k in (0, .7, 1.4)]), 1.2)
+    bit('d-hayalet', lambda s: (s.line(I('flut'), 0, 'E5:.5 F5:.5 Eb5:1.5', .6, 1.4), s.line(I('ktrem'), 0, 'Bb4:2.5', .5), s.hit(bow, 0, .12, 0, .6)), 1.6, wet=.55)
+    bit('d-kalkan', lambda s: (s.hit(log, 0, 1, 0, .1, -6), s.hit(anv, .02, .3, 0, .2, -8), s.hit(log, .6, .9, 0, .1, -8), s.hit(brk, .62, .3, 0, .2, -9)), .9)
+    bit('d-sifaci', lambda s: (s.line(I('klar'), 0, 'D4:.4 G#4:.4 A4:1', .6), s.hit(bell, .1, .15, 0, .5, -3, 1)), 1.2, wet=.45)
+    bit('d-kazici', lambda s: (s.hit(guiro, 0, .8, 0, .1, -9), s.hit(guiro, .5, .8, 0, .1, -12), s.hit(bd, .1, .4, 0, .2, -4)), .9, wet=.12)
+    bit('d-bolunen', lambda s: (s.line(I('keman'), 0, 'C5:1.6', .6), s.line(I('viyola'), 0, 'C#4:1.6', .6), s.hit(rat, .2, .15, 0, .3, -10, 1)), 1.1, wet=.4)
+    bit('d-dev', lambda s: ([(s.hit(dev, k, 1, 0, .35, -8), s.hit(bd, k, .9, 0, .35, -6)) for k in (0, 1.2)], s.line(I('tuba'), 0, 'D2:1.1 C#2:1.6', 1)), 1.8)
+    bit('d-kizak', lambda s: (s.hit(scr, 0, .5, 0, .2, 8, .8), [s.hit(tri, .1 + k * .12, .4, 0, .3, 9) for k in range(4)]), .8, wet=.3)
+    bit('d-buzlu', lambda s: (s.hit(brk, 0, .4, 0, .2, -4), [s.n(I('glok'), k * .14, .6, x, .8) for k, x in enumerate((97, 91, 96, 90))], s.hit(brk, .8, .4, 0, .2, -6)), 1.1)
+    bit('d-golge', lambda s: (s.line(I('cello'), 0, 'C#3:.9 D3:.9 C3:1', .4, 1.3), s.line(I('klar'), .5, 'C#4:1.5', .3), s.hit(bow, 0, .2, 0, .7, -7)), 1.7, wet=.6)
+    bit('d-davulcu', lambda s: [s.hit(ten, b, v, 0, .15, -3) for b, v in ((0, 1), (.5, .6), (.75, .6), (1, 1), (1.5, .6), (1.75, .6), (2, 1), (2.5, .9))], 1.6, 118, wet=.15)
+    bit('d-kor', lambda s: (s.hit(bow, 0, .25, 0, .3, 5), [s.hit(cl, b, .5, 0, .1, -4) for b in (0, .1, .28, .33, .52, .6, .78)], s.line(I('trom'), 0, 'F2:1.6', .5)), 1)
+    bit('d-agitci', lambda s: (s.line(I('viyola'), 0, 'A4:.5 Bb4:.75 A4:.4 F4:1.6', .7, 1.2), s.line(I('cello'), 0, 'D3:3.2', .5)), 2, 105, wet=.5)
+    # ölümler
+    bit('o-tazi', lambda s: (s.line(I('cello'), 0, 'A3:.2 E3:.4', 1), s.hit(conga, 0, .8, 0, .1, -5)), .45, 140)
+    bit('o-demir', lambda s: (s.hit(brk, 0, .7, 0, .2, -5), s.hit(anv, .08, .5, 0, .2, -5), s.hit(brk, .28, .5, 0, .2, -9), s.hit(log, .4, .6, 0, .1, -8)), .8)
+    bit('o-hayalet', lambda s: (seq(s, I('flut'), (77, 74, 70, 65), .16, .3, .7), s.hit(bell, 0, .12, 0, .5, -4, 1)), .9, wet=.55)
+    bit('o-dev', lambda s: (s.hit(dev, 0, 1, 0, .4, -9), s.hit(bd, .1, 1, 0, .4, -8), s.line(I('tuba'), 0, 'D2:.4 A1:1', 1), s.hit(log, .4, .7, 0, .2, -10)), 1.3)
+    bit('o-davul', lambda s: (s.hit(ten, 0, 1, 0, .2, -6), s.hit(ten, .14, .7, 0, .2, -8), s.hit(ten, .34, .5, 0, .2, -10), s.hit(logh, .5, .4, 0, .1, -6)), .7)
+    bit('o-ruh', lambda s: (s.line(I('klar'), 0, 'C#4:.2 C4:.2 A3:.6', .7), s.hit(bow, 0, .15, 0, .6, -5)), .8, 130, wet=.5)
+    bit('o-buz', lambda s: ([s.n(I('glok'), k * .06, .5, x, .8) for k, x in enumerate((103, 97, 94, 88))], s.hit(brk, 0, .4, 0, .2, -2)), .7)
+    # büyük düşmanlar: her birinin kendi cümlesi
+    bit('b-boss', lambda s: ([s.hit(anv, k, .6, 0, .4, -10) for k in (0, 1, 2)], [s.hit(dev, k, 1, 0, .4, -6) for k in (0, 1, 2)], s.line(I('trom'), 0, 'D2:1 D2:1 Eb2:2', 1), s.line(I('tuba'), 0, 'D2:4', .9)), 3, 92)
+    bit('b-kaptan', lambda s: (s.line(I('tuba'), 0, 'A1:3.5', 1), s.line(I('korno'), 0, 'A2:3.5', .8), s.hit(bell, .6, .3, 0, .6, -5), [s.n(I('glok'), 1 + k * .2, 1, x, .6) for k, x in enumerate((93, 88, 81))]), 3, 84, wet=.5)
+    bit('b-ayna', lambda s: (s.line(I('korno'), 0, 'A4:.5 D4:2.5', .8), s.line(I('ktrem'), 0, 'Eb5:3.5', .6), s.line(I('flut'), .5, 'Ab5:3', .5), s.hit(bow, 0, .3, 0, .6, -4)), 3.2, 96, wet=.6)
+    snr = P(PC + 'Snare2-HitSN*.wav'); bit('b-karan', lambda s: (s.line(I('trp'), 0, 'D5:.75 D5:.25 F5:1 E5:.5 C#5:.5 D5:1.5', .95), s.line(I('trom'), 0, 'D4:1 Bb3:1 A3:1 D3:1.5', .8), [s.hit(snr, k, .7, 0, .25) for k in (0, .5, .75, 1, 1.5, 1.75, 2, 2.5, 2.75, 3)], [s.hit(dev, k, .6, 0, .3, -3) for k in (0, 2, 3)]), 2.6, 112)
+    bit('b-adsiz', lambda s: (s.hit(gong, 0, 1, 0, .6, -9, 5), s.line(I('tuba'), 0, 'C2:4', 1), s.line(I('bas'), 0, 'C#2:4', .9), s.line(I('cello'), .5, 'F#3:3', .7), s.line(I('ktrem'), 1, 'C6:2.5', .5), s.hit(scr, 1, .4, 0, .6, -8), s.hit(dev, 2.6, 1, 0, .5, -10)), 4, 80, wet=.6)
+    bit('cagri', lambda s: (s.line(I('viyola'), 0, 'F4:.3 A4:.3 Bb4:.9', .8, 1.2), s.hit(log, .5, .7, 0, .2, -7), s.hit(guiro, .3, .4, 0, .2, -8)), 1.1, wet=.45)
+    bit('sur', lambda s: (s.hit(anv, 0, .8, 0, .4, -4), s.hit(gong, 0, .3, 0, .4, 5, 1)), 1, wet=.35)
+want = sys.argv[3:] or ['harita', 'savas', 'boss', 'kisa', 'dusman']
 for w in want: globals()[w]()

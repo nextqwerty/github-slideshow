@@ -1,5 +1,7 @@
-// Denge ve geometri denemesi: node test/denge.js
+// Denge ve geometri denemesi: node test/denge.js [bot,bot] [bölge,bölge]
+// Oyuncu ilerledikçe güçlendirme alır; botlar da her bölgeye oraya kadar biriken güçle girer (GUC=0 kapatır)
 const D = require('../data.js'), E = require('../engine.js'), assert = require('assert');
+if (process.env.CAN) D.levels.forEach(L => L.hpMul *= +process.env.CAN); // denemek için: bütün düşman canını çarpar
 D.levels.forEach((L, li) => {
   const { pts } = E.path(li);
   L.spots.forEach(([x, y], i) => {
@@ -39,7 +41,9 @@ const bots = {
   atak: { order: ['okcu', 'top', 'buz', 'buyu'], max: 5, branch: 1, hero: 1, skills: 1, early: 1 }
 };
 const seeds = [1, 2, 3, 4, 5, 6], sum = (li, b, up) => { const r = seeds.map(s => play(li, b, up, s)), w = r.filter(g => g.over === 'win'); return `${w.length}/6 kazandı ★${(w.reduce((a, g) => a + g.stars, 0) / (w.length || 1)).toFixed(1)} ${(r.reduce((a, g) => a + g.t, 0) / 360).toFixed(1)}dk ${(r.reduce((a, g) => a + g.towers.filter(Boolean).reduce((a, t, _, l) => a + (t.lvl + 1) / l.length, 0), 0) / 6).toFixed(1)}r`; };
-const only = process.argv[2]?.split(','), son = D.levels.length - 1; for (const b in bots) if (!only || only.includes(b)) console.log(b.padEnd(15), D.levels.map((L, i) => sum(i, bots[b]).padEnd(24)).join('| '), '| güçlü:', sum(son, bots[b], { celik: 3, hazine: 2, talim: 2 }));
+const guclu = li => process.env.GUC === '0' ? {} : { celik: Math.min(8, Math.round(li * 0.7)), hazine: Math.min(8, Math.round(li * 0.5)), talim: Math.min(8, Math.round(li * 0.4)), sur: Math.min(8, Math.round(li * 0.2)) };
+const only = process.argv[2]?.split(','), yer = process.argv[3]?.split(',').map(Number) ?? D.levels.map((_, i) => i);
+for (const li of yer) console.log(D.levels[li].name.padEnd(21) + Object.keys(bots).filter(b => !only || only.includes(b)).map(b => b + ' ' + sum(li, bots[b], guclu(li))).join(' | '));
 const g = E.create(0); E.build(g, 1, 'okcu'); E.build(g, 3, 'kisla'); E.callWave(g); for (let i = 0; i < 300; i++) E.step(g, 1 / 30);
 const c = JSON.parse(JSON.stringify(g)); for (let i = 0; i < 300; i++) { E.step(g, 1 / 30); E.step(c, 1 / 30); }
 assert.strictEqual(JSON.stringify(c), JSON.stringify(g)); console.log('kayıt/yükleme aynı');

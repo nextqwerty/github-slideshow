@@ -10,14 +10,16 @@
 
 **Açıklama:**
 
-Bir zamanlar bu adada her gece beş fener yanardı. Şimdi hepsi sönük, ölüler yola çıktı.
+Yedi yıl önce bir gecede adanın on iki ateşi birden söndü. O günden beri ölüler ateşe yürüyor ve kimse nedenini söylemiyor.
 
-Son fenerci Zühre ve şövalye Toprak'la adayı bölge bölge geri al. Kulelerini doğru hatta kur, yan yana kuleleri birleştir, her dalgada yeni bir güç seç. Yaktığın her fenerle halk köyüne geri döner.
+Son fenerci Zühre ve nereden geldiğini hatırlamayan Toprak'la adayı bölge bölge geri al. Silinen adları bul, ateşleri kimin neden söndürdüğünü öğren. Kulelerini doğru hatta kur, yan yana kuleleri birleştir, her dalgada yeni bir güç seç. Yaktığın her fenerle halk köyüne geri döner.
 
-• Dört bölge: köy, orman, köprü ve donmuş liman
+• Üç perde, on iki bölge: sazlıklar, değirmenler, maden tünelleri, kül ovaları ve daha fazlası
+• İki sonu olan bir hikâye: son kararı sen verirsin
+• Her birinin sesi ve huyu ayrı yirmiden fazla düşman
 • Altı kule, beş rütbe, on beş kule birleşimi
 • Kendi dövüşen bir kahraman: her seviyede yeni bir güç
-• Yanan, donan, kırılan düşmanlar ve iki büyük muhafız
+• Yanan, donan, kırılan düşmanlar ve beş büyük düşman
 • Gece dalgaları: ışığın kadar görürsün
 • Üç zorluk ve hiç bitmeyen Sonsuz nöbet
 • Günlük görevler, hediyeler ve başarılar

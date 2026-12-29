@@ -12,6 +12,7 @@ Dikey telefon ekranı için 3D fantastik kule savunma oyunu. Derleme gerekmez; b
 - `test/yeni.mjs`: zorluk, sonsuz nöbet, kayıt, görev ve yedek kurallarını denetler. `test/sonsuz.js`: sonsuz nöbette dayanma süresini ölçer
 - `test/denge.js`: farklı oyuncu tiplerini canlandırıp dengeyi ölçer (`node test/denge.js`)
 - `test/hareket.js`: kahramanın ve askerlerin boş durmadığını denetler
+- `test/bolgeler.js`: çamur, tünel, kor, rüzgâr ve yeni düşmanların kurallarını, hikâye metinlerinin tamlığını denetler
 - `test/kurallar.js`: özel düşman, birleşim, kapı, etki, kahraman gücü ve gece kurallarını denetler
 - `arac/`: modelleri küçülten ve `lib/three.js` paketini üreten betikler
 

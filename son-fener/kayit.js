@@ -1,6 +1,6 @@
 // Kayıt, ayarlar, günlük görevler, başarılar ve telefon uygulaması köprüsü. Ekrana dokunmaz.
 const D = DATA, KEY = 'son-fener-1', cap = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins : null;
-const fresh = () => ({ isik: 0, stars: D.levels.map(() => 0), up: {}, seen3d: {}, at: Date.now(), say: {}, gun: null, hediye: { n: 0, d: '' }, basari: {}, rekor: {}, mod: 1, ayar: {} });
+const fresh = () => ({ isik: 0, stars: D.levels.map(() => 0), up: {}, seen3d: {}, at: Date.now(), say: {}, gun: null, hediye: { n: 0, d: '' }, basari: {}, rekor: {}, son: '', mod: 1, ayar: {} });
 const AYAR = { muzik: .7, efekt: .85, titre: true, sars: true, buyuk: false, kalite: 'oto' };
 let ham = null; try { ham = localStorage.getItem(KEY); } catch { }
 if (cap?.Preferences) try { const v = (await cap.Preferences.get({ key: KEY })).value; if (!ham && v) ham = v; } catch { } // iOS yer açmak için localStorage'ı silebilir, uygulamada ikinci kopya durur
@@ -42,5 +42,5 @@ export function yedekYukle(k) {
     if (!sayi(o.isik) || !Array.isArray(o.stars) || !o.stars.every(v => sayi(v) && v < 4)) return false;
     const t = {}; for (const k of Object.keys(fresh())) if (k in o && typeof o[k] === typeof fresh()[k]) t[k] = o[k]; t.stars = o.stars.slice(0, D.levels.length); t.up = Object.fromEntries(Object.entries(D.upgrades).map(([k, u]) => [k, Math.min(u.max, Math.max(0, Math.floor(+o.up?.[k] || 0)))]));
     for (const k of ['kesif', 'tanidik']) if (o[k] && typeof o[k] === 'object') t[k] = Object.fromEntries(Object.keys(o[k]).filter(i => i in (k === 'kesif' ? D.combos : D.enemies)).map(i => [i, true]));
-    t.gece = !!o.gece; t.ogrendi = !!o.ogrendi; t.gun = null; t.ayar = save.ayar; const y = hazirla(t); for (const k in save) delete save[k]; Object.assign(save, y); store(); return true; } catch { return false; }
+    t.gece = !!o.gece; t.ogrendi = !!o.ogrendi; t.gun = null; if (!(t.son in D.karar)) t.son = ''; t.ayar = save.ayar; const y = hazirla(t); for (const k in save) delete save[k]; Object.assign(save, y); store(); return true; } catch { return false; }
 }

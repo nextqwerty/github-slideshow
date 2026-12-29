@@ -11,7 +11,7 @@ A(ilkHp(0) < ilkHp(1) && ilkHp(1) < ilkHp(2)); A.equal(E.create(0, {}, 1, { zor:
 const ls = {}; globalThis.DATA = D; globalThis.window = {}; globalThis.localStorage = { getItem: k => ls[k] ?? null, setItem: (k, v) => ls[k] = v };
 ls['son-fener-1'] = JSON.stringify({ isik: 50, stars: [3, 0, 0], ses: false, kesif: { 'buyu+buz': true }, up: { celik: 2 } });
 const src = 'data:text/javascript;base64,' + Buffer.from(fs.readFileSync(new URL('../kayit.js', import.meta.url))).toString('base64'), K = await import(src), s = K.save;
-A.equal(s.isik, 50); A.equal(s.stars.length, 4); A.equal(s.ayar.muzik, 0); A.equal(s.say.zafer, 1); A.equal(s.ogrendi, true); A(K.biten().some(q => q.id === 'ilk'));
+A.equal(s.isik, 50); A.equal(s.stars.length, D.levels.length); A.equal(s.ayar.muzik, 0); A.equal(s.say.zafer, 1); A.equal(s.ogrendi, true); A(K.biten().some(q => q.id === 'ilk'));
 A.equal(K.al('basari', 'ilk'), 15); A.equal(K.al('basari', 'ilk'), 0); A.equal(s.isik, 65); A.equal(K.al('hediye'), 10); A.equal(K.al('hediye'), 0); A(!K.hediyeVar());
 const [q] = K.gun(); A.equal(new Set(K.gun()).size, 3); A.equal(K.al('gorev', q.id), 0); const y = K.say(q.say, q.n); A(y.some(z => z.id === q.id)); A.equal(K.al('gorev', q.id), q.odul); A.equal(K.al('gorev', q.id), 0);
 for (let i = 1; i < 60; i++) { const d = new Date(2027, 0, i), R = Date; globalThis.Date = class extends R { constructor(...a) { a.length ? super(...a) : super(d); } static now() { return +d; } }; A.equal(new Set(K.gun().map(q => q.id)).size, 3); globalThis.Date = R; }
