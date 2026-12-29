@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Son Fener</string>
+    <string name="title_activity_main">Son Fener</string>
+    <string name="package_name">com.sonfener.oyun</string>
+    <string name="custom_url_scheme">com.sonfener.oyun</string>
+</resources>

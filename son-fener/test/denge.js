@@ -8,7 +8,7 @@ D.levels.forEach((L, li) => {
   });
 });
 function play(li, bot, up, seed) {
-  const g = E.create(li, up, seed), { pts, len } = E.path(li), L = D.levels[li];
+  const g = E.create(li, up, seed, { zor: +(process.env.ZOR ?? 1), sonsuz: !!process.env.SONSUZ }), { pts, len } = E.path(li), L = D.levels[li];
   const cover = L.spots.map(([x, y], i) => [i, pts.filter(p => Math.hypot(p.x - x, p.y - y) < 95).length]).sort((a, b) => b[1] - a[1]).map(a => a[0]);
   let n = 0; const hp = E.at(li, len * 0.55); if (bot.hero) E.moveHero(g, hp.x, hp.y);
   while (!g.over && g.t < 1800) {

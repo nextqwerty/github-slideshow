@@ -5,8 +5,11 @@ Dikey telefon ekranı için 3D fantastik kule savunma oyunu. Derleme gerekmez; b
 - `data.js`: bölümler, dalgalar, kuleler, güç kartları, hikâye metinleri ve bütün denge sayıları
 - `engine.js`: oyun kuralları (ekrandan bağımsız)
 - `varlik.js`, `sahne.js`, `efekt.js`, `harita.js`: model yükleme, savaş sahnesi, efektler, fetih haritası
-- `ses.js`: sentezlenen ses ve müzik
+- `ses.js`: müzik katmanları ve sesler. `ses/`: kayıtlar
+- `kayit.js`: kayıt, ayarlar, günlük görevler, başarılar, yedek kodu
+- `arac/muzik.py`: bestelerin kendisi. Gerçek çalgı kayıtlarından `ses/` dosyalarını üretir
 - `main.js`: ekranlar, kamera, dokunma, kayıt
+- `test/yeni.mjs`: zorluk, sonsuz nöbet, kayıt, görev ve yedek kurallarını denetler. `test/sonsuz.js`: sonsuz nöbette dayanma süresini ölçer
 - `test/denge.js`: farklı oyuncu tiplerini canlandırıp dengeyi ölçer (`node test/denge.js`)
 - `test/hareket.js`: kahramanın ve askerlerin boş durmadığını denetler
 - `test/kurallar.js`: özel düşman, birleşim, kapı, etki, kahraman gücü ve gece kurallarını denetler
@@ -14,5 +17,8 @@ Dikey telefon ekranı için 3D fantastik kule savunma oyunu. Derleme gerekmez; b
 
 ## Kullanılan hazır parçalar
 
+- Çalgı kayıtları: VSCO 2 Community Edition, Versilian Studios (github.com/sgossner/VSCO-2-CE), CC0. Besteler bu oyun için yazıldı
 - 3D modeller ve animasyonlar: KayKit Adventurers, Skeletons ve Medieval Hexagon, Kay Lousberg (www.kaylousberg.com), CC0
 - Çizim kütüphanesi: Three.js 0.170, MIT
+
+Telefon ve bilgisayar uygulaması: `../son-fener-uygulama`

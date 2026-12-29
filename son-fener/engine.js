@@ -31,14 +31,16 @@ const Engine = (() => {
   const rnd = g => { g.rs = (Math.imul(g.rs, 1664525) + 1013904223) >>> 0; return g.rs / 4294967296; };
   const has = (g, id) => g.cards[id] || 0;
 
-  function create(li, up = {}, seed = 1) {
-    const L = D.levels[li], h = D.hero, k = 1 + 0.12 * (up.talim || 0), lives = L.lives + 2 * (up.sur || 0);
+  function create(li, up = {}, seed = 1, { zor = 1, sonsuz = false } = {}) {
+    const L = D.levels[li], h = D.hero, k = 1 + 0.12 * (up.talim || 0), lives = L.lives + 2 * (up.sur || 0) + D.modes[zor].lives;
     const hp = h.hp * k, e = L.path[L.path.length - 1], x = e[0] - 42, y = e[1] + 18;
-    return { v: 5, li, t: 0, gold: L.gold + 15 * (up.hazine || 0), lives, maxLives: lives, wave: 0, cleared: 0, next: null, over: null, rs: seed >>> 0,
+    return { v: 5, li, zor, sonsuz, stat: {}, kacan: {}, t: 0, gold: L.gold + 15 * (up.hazine || 0) + (sonsuz ? D.endless.gold : 0), lives, maxLives: lives, wave: 0, cleared: 0, next: null, over: null, rs: seed >>> 0,
       dmgMul: 1 + 0.06 * (up.celik || 0), queue: [], enemies: [], shots: [], pend: [], ev: [], id: 1, kills: 0, combo: 0, comboT: 0, best: 0,
       cards: {}, offer: null, gate: null, mod: null, links: [], towers: L.spots.map(() => null), cd: { kasirga: 0, meteor: 0, isik: 0 },
       hero: { x, y, ...(p => ({ tx: p.x, ty: p.y, go: true }))(at(li, path(li).len * 0.5)), hp, max: hp, dmg: h.dmg * k, cd: 0, dead: 0, dx: 0, dy: 1, lvl: 1, xp: 0, n: 0 } };
   }
+
+  const total = g => g.sonsuz ? 1e9 : D.levels[g.li].waves.length;
 
   const specs = {};
   function specAt(type, lvl, branch) { // rütbesine göre kulenin sayıları
@@ -65,12 +67,20 @@ const Engine = (() => {
     const id = g.hsel && g.hsel.length && D.hero.pairs[g.hsel[0]][i]; if (!id) return false; g.hsel.shift(); (g.hero.guc ||= []).push(id);
     if (id === 'durus') { g.hero.max *= 1.6; g.hero.hp = g.hero.max; } g.ev.push({ k: 'ogren', id, x: g.hero.x, y: g.hero.y }); return true;
   }
-  const canCall = g => !g.over && !(g.hsel && g.hsel.length) && !g.offer && !g.gate && !g.queue.length && g.wave < D.levels[g.li].waves.length;
+  const canCall = g => !g.over && !(g.hsel && g.hsel.length) && !g.offer && !g.gate && !g.queue.length && g.wave < total(g);
 
   // Sıradaki dalganın içeriği, seçilen kapının etkisiyle
+  function sonsuzDalga(g) { // sonsuz mod: dalga numarasından üretilir, aynı tohum aynı dalgayı verir
+    const w = g.wave, S = D.endless, r = (n => { const x = Math.sin((w + 1) * 91.7 + n * 47.3 + (g.tohum || 0)) * 43758.5; return x - Math.floor(x); }), havuz = S.pool.filter(q => w >= q[1] && (!D.enemies[q[0]].kay || D.levels[g.li].ice));
+    if (w % 10 === 9) return [[w % 20 === 19 ? 'kaptan' : 'boss', 1 + Math.floor(w / 30), 9, 0], ['dev', 1 + Math.floor(w / 10), 5, 6], ['kemik', 10 + w, 0.35, 12]];
+    const n = Math.min(3, 1 + Math.floor(w / 4) + (r(9) > 0.6 ? 1 : 0)), out = [];
+    for (let i = 0; i < n && havuz.length; i++) { const [t, , agir] = havuz.splice(Math.floor(r(i) * havuz.length), 1)[0]; out.push([t, Math.max(1, Math.round((8 + w * 0.75) / agir / Math.sqrt(n))), Math.max(0.28, Math.min(5, agir * 0.75 - w * 0.012)), i * 3.5]); }
+    return out;
+  }
+  const guc = (g, w) => D.levels[g.li].hpMul * D.modes[g.zor ?? 1].hp * (1 + D.levels[g.li].grow * w) * (g.sonsuz ? Math.pow(D.endless.grow, Math.max(0, w - 8)) : 1);
   function wave(g) {
-    const m = g.mod && g.mod.w == null ? D.gates[g.mod.id] : {}, L = D.levels[g.li].waves[g.wave]; if (!L) return null;
-    return { hp: m.hp || 1, speed: m.speed || 1, list: [...L.map(([t, n, ...r]) => [t, D.enemies[t].boss ? n : Math.round(n * (m.count || 1)), ...r]), ...(m.extra ? [m.extra] : [])] };
+    const m = g.mod && g.mod.w == null ? D.gates[g.mod.id] : {}, L = g.sonsuz ? sonsuzDalga(g) : D.levels[g.li].waves[g.wave]; if (!L) return null;
+    return { hp: (m.hp || 1) * (g.sonsuz && g.wave % 10 === 9 ? Math.min(1, 0.36 + (g.wave - 9) * 0.03) : 1), speed: m.speed || 1, list: [...L.map(([t, n, ...r]) => [t, D.enemies[t].boss ? n : Math.round(n * (m.count || 1)), ...r]), ...(m.extra ? [m.extra] : [])] };
   }
   function choose(g, i) {
     const id = g.gate && g.gate[i], c = D.gates[id]; if (!c) return false;
@@ -106,7 +116,7 @@ const Engine = (() => {
     for (const [type, n, gap, delay, from] of V.list)
       for (let i = 0; i < n; i++) g.queue.push({ type, hp: V.hp, sp: V.speed, at: g.t + delay + i * gap, from: from ? from + (i % 5) * 0.012 : 0, w: g.wave });
     g.queue.sort((a, b) => a.at - b.at);
-    g.wave++; g.next = null; g.ev.push({ k: 'wave', n: g.wave, last: g.wave === D.levels[g.li].waves.length });
+    g.wave++; g.next = null; g.ev.push({ k: 'wave', n: g.wave, last: g.wave === total(g) });
     return true;
   }
 
@@ -125,7 +135,7 @@ const Engine = (() => {
   function build(g, i, type) {
     const c = D.towers[type].levels[0].cost;
     if (g.towers[i] || g.gold < c) return false;
-    g.gold -= c; g.towers[i] = { type, lvl: 0, branch: null, cd: 0, spent: c, dx: 0, dy: 1 };
+    g.gold -= c; g.towers[i] = { type, lvl: 0, branch: null, cd: 0, spent: c, w: g.wave, dx: 0, dy: 1 };
     if (type === 'kisla') muster(g, i);
     g.ev.push({ k: 'build', i }); relink(g, i); return true;
   }
@@ -139,8 +149,8 @@ const Engine = (() => {
     g.gold -= o.cost; t.spent += o.cost; promote(g, i, o); return true;
   }
   function promote(g, i, o) { const t = g.towers[i]; t.lvl = o.lvl; t.branch = o.branch; if (t.type === 'kisla') muster(g, i); g.ev.push({ k: 'build', i, up: true }); }
-  const refund = t => Math.floor(t.spent * 0.7);
-  function sell(g, i) { const t = g.towers[i]; if (!t) return; g.gold += refund(t); g.towers[i] = null; relink(g, i); g.ev.push({ k: 'sell', i }); }
+  const refund = (t, g) => g && t.w === g.wave && g.wave === g.cleared ? t.spent : Math.floor(t.spent * 0.7); // yanlış kurulan kule dalga başlamadan tam para eder
+  function sell(g, i) { const t = g.towers[i]; if (!t) return; g.gold += refund(t, g); g.towers[i] = null; relink(g, i); g.ev.push({ k: 'sell', i }); }
   function moveHero(g, x, y) { if (g.hero.dead) return false; g.hero.tx = Math.max(8, Math.min(D.W - 8, x)); g.hero.ty = Math.max(16, Math.min(D.H - 30, y)); g.hero.go = true; g.hero.tg = 0; g.hero.w = 0; return true; }
 
   // Yetenekler
@@ -195,6 +205,7 @@ const Engine = (() => {
     const crit = (o.type || o.hero) && rnd(g) < 0.05 + 0.12 * has(g, 'kritik'); if (crit) dmg *= 2.2;
     const real = Math.max(dmg * 0.3, dmg - (o.pierce ? 0 : S.armor));
     if (o.from) { e.hx = e.x - o.from.x; e.hy = e.y - o.from.y; } if (o.kb && !S.boss) e.kb = Math.max(e.kb || 0, o.kb * (onIce(g, e.d) ? 1.7 : 1) * (e.type === 'zirhli' ? 0.5 : e.type === 'dev' ? 0.2 : 1));
+    const kim = o.hero ? 'hero' : o.type || o.kim; if (kim) (g.stat ||= {})[kim] = (g.stat[kim] || 0) + Math.min(real, e.hp);
     e.hp -= real; if (!o.quiet) { e.hit = 0.12; g.ev.push({ k: 'dmg', x: e.x, y: e.y, n: Math.round(real), crit, id: e.id }); }
     if (e.hp > 0) return;
     let v = Math.round(S.gold * (1 + 0.3 * has(g, 'ganimet')) * (night(e.w) ? 1.25 : 1));
@@ -281,7 +292,7 @@ const Engine = (() => {
     for (const k in g.cd) g.cd[k] = Math.max(0, g.cd[k] - dt);
     if (g.next != null && (g.next -= dt) <= 0) { g.next = 0; callWave(g); }
     while (g.queue.length && g.queue[0].at <= g.t) {
-      const { type, from, w, hp, sp } = g.queue.shift(); add(g, type, w, from ? from * P.len : P.start, D.enemies[type].hp * L.hpMul * (1 + L.grow * w) * (hp || 1), (sp || 1) * (night(w) ? 1.1 : 1));
+      const { type, from, w, hp, sp } = g.queue.shift(); add(g, type, w, from ? from * P.len : P.start, D.enemies[type].hp * guc(g, w) * (hp || 1), (sp || 1) * (night(w) ? 1.1 : 1));
       g.ev.push({ k: D.enemies[type].boss ? 'boss' : 'spawn', type, x: g.enemies[g.enemies.length - 1].x, y: g.enemies[g.enemies.length - 1].y, mid: !!from });
     }
     for (const p of g.pend) if ((p.t -= dt) <= 0) {
@@ -312,7 +323,7 @@ const Engine = (() => {
       m.moving = false;
       if (m.dead > 0) { if ((m.dead -= dt * (syn(g, i, 'buyu+kisla') ? 2 : 1)) <= 0) { m.dead = 0; m.hp = m.max; m.tg = 0; m.x = L.spots[i][0]; m.y = L.spots[i][1] + 12; } return; }
       m.cd -= dt; m.cap = 1; m.n = 0; m.own = i; units.push(m); men.push(m); const e = brain(g, m, m.hx, m.hy, D.soldier, false), s = spec(t);
-      if (e) { if (chase(m, e, 17, D.soldier.speed * 1.5, n) && m.cd <= 0) swing(g, m, e, s.dmg * g.dmgMul * (flag(g, m.x, m.y) ? 1.3 : 1) * (1 + 0.5 * has(g, 'asker1')), s.rate, { frost: syn(g, i, 'buz+kisla') }); return; }
+      if (e) { if (chase(m, e, 17, D.soldier.speed * 1.5, n) && m.cd <= 0) swing(g, m, e, s.dmg * g.dmgMul * (flag(g, m.x, m.y) ? 1.3 : 1) * (1 + 0.5 * has(g, 'asker1')), s.rate, { frost: syn(g, i, 'buz+kisla'), kim: 'kisla' }); return; }
       if ((m.w -= dt) <= 0) { m.w = 1.3 + rnd(g) * 1.7; m.sd = -(m.sd || 1); const p = at(g.li, m.d + m.sd * (12 + rnd(g) * 14)); m.wx = p.x + rnd(g) * 16 - 8; m.wy = p.y + rnd(g) * 16 - 8; }
       walk(m, m.wx ?? m.hx, m.wy ?? m.hy, D.soldier.speed * 0.5, dt);
     }));
@@ -358,7 +369,7 @@ const Engine = (() => {
       }
       e.d += S.speed * e.sp * (onIce(g, e.d) ? (S.kay || 1.2) : 1) * (e.rush ? 1.35 : 1) * (e.slowT > 0 ? 1 - e.slow : 1) * dt;
       const p = at(g.li, e.d); if (hyp(p.x - e.x, p.y - e.y) > 0.02) { e.dx = p.x - e.x; e.dy = p.y - e.y; } e.x = p.x; e.y = p.y;
-      if (e.d >= P.len) { e.hp = 0; e.leaked = true; g.lives = Math.max(0, g.lives - S.leak); g.ev.push({ k: 'leak', n: S.leak, id: e.id }); }
+      if (e.d >= P.len) { e.hp = 0; e.leaked = true; g.lives = Math.max(0, g.lives - S.leak); (g.kacan ||= {})[e.type] = (g.kacan[e.type] || 0) + 1; g.ev.push({ k: 'leak', n: S.leak, id: e.id }); }
     }
     for (const u of units) { u.hurt = Math.max(0, (u.hurt || 0) - dt); if (u.hp > 0 && !u.n && !u.tg) u.hp = Math.min(u.max, u.hp + (u === H ? hd.regen : D.soldier.regen * (syn(g, u.own, 'fener+kisla') ? 4 : 1)) * dt); }
 
@@ -405,7 +416,7 @@ const Engine = (() => {
     if (g.lives <= 0) { g.over = 'lose'; g.stars = 0; return; }
     if (g.cleared < g.wave && !g.queue.some(q => q.w <= g.cleared) && !g.enemies.some(e => e.w <= g.cleared)) {
       g.cleared++;
-      if (g.cleared === L.waves.length) { g.over = 'win'; const r = g.lives / g.maxLives; g.stars = r >= 0.85 ? 3 : r >= 0.45 ? 2 : 1; }
+      if (g.cleared === total(g)) { g.over = 'win'; const r = g.lives / g.maxLives; g.stars = r >= 0.85 ? 3 : r >= 0.45 ? 2 : 1; }
       else {
         g.next = 12; if (g.cleared % D.offerEvery === 0) g.offer = deal(g);
         if (g.mod && g.mod.w != null && g.mod.w < g.cleared) prize(g);
@@ -414,6 +425,6 @@ const Engine = (() => {
       }
     }
   }
-  return { path, at, create, spec, specAt, range, zone, good, power, options, refund, canCall, callWave, build, upgrade, sell, moveHero, meteor, isik, kasirga, pick, step, wave, choose, would, syn, muster, learn, night, dark, lights, lit };
+  return { path, at, total, create, spec, specAt, range, zone, good, power, options, refund, canCall, callWave, build, upgrade, sell, moveHero, meteor, isik, kasirga, pick, step, wave, choose, would, syn, muster, learn, night, dark, lights, lit };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

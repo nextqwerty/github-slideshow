@@ -1,0 +1,82 @@
+# Son Fener'i telefon ve bilgisayar uygulaması olarak derler.
+# Sonuçlar: GitHub > Actions > son çalışma > Artifacts
+name: Son Fener uygulama
+on:
+  workflow_dispatch:
+  push:
+    paths: ['son-fener/**', 'son-fener-uygulama/**', '.github/workflows/son-fener-uygulama.yml', '!**/*.md']
+permissions:
+  contents: read
+concurrency:
+  group: uygulama-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: son-fener-uygulama
+jobs:
+  kurallar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: son-fener
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: node test/kurallar.js && node test/hareket.js && node test/yeni.mjs
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci --ignore-scripts
+      - run: npm run telefon
+      - name: Telefona kurulabilen deneme APK'sı
+        run: cd android && chmod +x gradlew && ./gradlew --no-daemon assembleDebug
+      - name: Mağaza paketi (AAB)
+        env:
+          ANAHTAR_B64: ${{ secrets.SONFENER_ANAHTAR_B64 }}
+          SONFENER_ANAHTAR_SIFRE: ${{ secrets.SONFENER_ANAHTAR_SIFRE }}
+          SONFENER_ANAHTAR_AD: ${{ secrets.SONFENER_ANAHTAR_AD }}
+        run: |
+          if [ -n "$ANAHTAR_B64" ]; then echo "$ANAHTAR_B64" | base64 -d > "$RUNNER_TEMP/anahtar.jks"; export SONFENER_ANAHTAR="$RUNNER_TEMP/anahtar.jks"; fi
+          cd android && ./gradlew --no-daemon bundleRelease
+      - uses: actions/upload-artifact@v7
+        with: { name: Android-deneme-APK, path: son-fener-uygulama/android/app/build/outputs/apk/debug/*.apk }
+      - uses: actions/upload-artifact@v7
+        with: { name: Android-magaza-AAB, path: son-fener-uygulama/android/app/build/outputs/bundle/release/*.aab }
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm ci --ignore-scripts
+      - run: npm run windows
+      - name: Program gerçekten açılıyor mu
+        run: node dene.mjs "dist/Son Fener-win32-x64/Son Fener.exe"
+      - uses: actions/upload-artifact@v7
+        with: { name: Windows, path: son-fener-uygulama/dist/Son Fener-win32-x64 }
+
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm ci --ignore-scripts
+      - run: npm run telefon
+      - name: iPhone derlemesi (imzasız)
+        run: |
+          xcodebuild -version
+          cd ios/App && xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet build
+          ls build/Build/Products/Release-iphoneos/App.app | head -30

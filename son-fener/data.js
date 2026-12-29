@@ -68,6 +68,27 @@ const DATA = {
     { name: 'Şampiyon', color: '#8c55e6', cost: 1.35, dmg: 1.5, hp: 1.5, rate: 0.95, range: 1.05, area: 1.08 },
     { name: 'Efsane', color: '#e2402f', cost: 2.0, dmg: 2.3, hp: 2.4, rate: 0.88, range: 1.1, area: 1.16 }
   ],
+  modes: [ // zorluk: düşman canı, fazladan fener canı, ışık ödülü çarpanı
+    { name: 'Kolay', info: 'Hikâyeyi rahat rahat oyna', hp: 0.72, lives: 5, odul: 0.8 },
+    { name: 'Normal', info: 'Dengeli savaş', hp: 1, lives: 0, odul: 1 },
+    { name: 'Zor', info: 'Düşmanlar daha dayanıklı, ödül bir buçuk kat', hp: 1.3, lives: 0, odul: 1.5 }],
+  // Sonsuz nöbet. pool: [düşman, ilk dalga, ağırlık]
+  endless: { gold: 170, grow: 1.07, pool: [['kemik', 0, 0.8], ['tazi', 1, 0.7], ['kalkan', 2, 1.3], ['kizak', 1, 0.8], ['hayalet', 3, 1], ['kazici', 4, 1], ['bolunen', 5, 1.5], ['zirhli', 6, 1.6], ['sifaci', 7, 2.2], ['dev', 8, 6]] },
+
+  // Günlük görevler ve başarılar. say: kayıttaki sayaç
+  gorevler: [
+    { id: 'avci', name: '80 düşman yen', say: 'oldu', n: 80, odul: 12 }, { id: 'usta', name: '12 kule terfi ettir', say: 'terfi', n: 12, odul: 12 }, { id: 'dalga', name: '10 dalga temizle', say: 'dalga', n: 10, odul: 12 },
+    { id: 'meteor', name: 'Meteoru 6 kez kullan', say: 'meteor', n: 6, odul: 10 }, { id: 'kasirga', name: 'Kasırgayı 10 kez kullan', say: 'kasirga', n: 10, odul: 10 }, { id: 'kombo', name: '6 kez kombo yap', say: 'kombo', n: 6, odul: 12 },
+    { id: 'birles', name: '5 kule birleşimi kur', say: 'birles', n: 5, odul: 12 }, { id: 'gece', name: '2 gece dalgasını atlat', say: 'gece', n: 2, odul: 14 }, { id: 'tehlike', name: 'Bir tehlikeli kapıdan geç', say: 'tehlike', n: 1, odul: 14 }],
+  gunluk: [10, 12, 15, 18, 22, 28, 60], // yedi günlük hediye. Ara verilse de kaldığı yerden sürer
+  basarilar: [
+    { id: 'ilk', name: 'İlk ışık', info: 'Bir fener yak', say: 'zafer', n: 1, odul: 15 }, { id: 'avci1', name: 'Mezar bekçisi', info: '500 düşman yen', say: 'oldu', n: 500, odul: 25 }, { id: 'avci2', name: 'Ordu yenen', info: '5000 düşman yen', say: 'oldu', n: 5000, odul: 100 },
+    { id: 'boss', name: 'Dev deviren', info: 'Bir muhafızı ya da kaptanı yen', say: 'boss', n: 1, odul: 40 }, { id: 'efsane', name: 'Efsane usta', info: 'Bir kuleyi Efsane yap', say: 'efsane', n: 1, odul: 25 }, { id: 'kombo', name: 'Fırtına gibi', info: '20 kombo yap', say: 'enKombo', n: 20, odul: 25 },
+    { id: 'kitap', name: 'Mühendis', info: '10 kule birleşimi keşfet', say: 'kesif', n: 10, odul: 40 }, { id: 'kusursuz', name: 'Kusursuz nöbet', info: 'Hiç can kaybetmeden bir bölge kazan', say: 'kusursuz', n: 1, odul: 30 }, { id: 'zor', name: 'Çelik irade', info: 'Bir bölgeyi Zor’da kazan', say: 'zorZafer', n: 1, odul: 40 },
+    { id: 'yildiz', name: 'Yıldız haritası', info: '12 yıldız topla', say: 'yildiz', n: 12, odul: 60 }, { id: 'sonsuz1', name: 'Uzun gece', info: 'Sonsuz nöbette 10 dalga dayan', say: 'enSonsuz', n: 10, odul: 30 }, { id: 'sonsuz2', name: 'Sabahı gören', info: 'Sonsuz nöbette 25 dalga dayan', say: 'enSonsuz', n: 25, odul: 100 }],
+  // Yenilince, en çok kaçan düşmana göre öğüt
+  ogut: { kemik: 'Kemik erler kalabalık gelir. Mancınık onları toplu ezer.', tazi: 'Mezar koşucuları çok hızlı. Ön hatta kışla ve Buz kur.', zirhli: 'Demir iskeletin zırhını Büyücü deler.', hayalet: 'Hayaletlere yalnız Okçu, Büyücü, Buz ve Işık vurur. Arka hatta Okçu bulundur.', kalkan: 'Kalkanlıya ok işlemez. Mancınık, Büyücü ya da asker kullan.', sifaci: 'Şifacıyı Meteorla indir, yoksa ötekiler iyileşir.', kazici: 'Kazıcı askerlerin altından geçer. Arka hattı güçlendir.', bolunen: 'Bölünenin yavrularını Mancınık birlikte ezer.', yavru: 'Yavruları alan hasarı veren kuleler ezer.', dev: 'Mezar devini Buzla yavaşlat, kulelerini en az Usta yap.', kizak: 'Kızakçıları buzun bittiği yerde kışlayla karşıla.', buzlu: 'Buz zırhı ateşle erir. Alevli ok, Alev kulesi ya da Meteor kullan.', boss: 'Muhafıza Dondur ve Meteoru sakla, bir kuleni Efsane yap.', kaptan: 'Kaptan iki kuleyi dondurur. Güçlü kulelerini yola yay.' },
+
   offerEvery: 2, // kaç dalgada bir güç kartı seçilir
 
   // Hatlar: kule doğru hatta daha güçlüdür. iyi: orada güçlenen kuleler
