@@ -39,6 +39,10 @@ jobs:
       - run: npm run telefon
       - name: Telefona kurulabilen deneme APK'sı
         run: cd android && chmod +x gradlew && ./gradlew --no-daemon assembleDebug
+      - name: Deneme imzası her sürümde aynı mı
+        run: |
+          beklenen=$(keytool -list -v -keystore android/app/deneme.keystore -storepass android | sed -n 's/.*SHA256: //p' | head -1 | tr -d ':' | tr 'A-F' 'a-f')
+          "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | tee /dev/stderr | grep -q "$beklenen"
       - name: Mağaza paketi (AAB)
         env:
           ANAHTAR_B64: ${{ secrets.SONFENER_ANAHTAR_B64 }}

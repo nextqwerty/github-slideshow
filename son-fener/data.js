@@ -529,6 +529,7 @@ const DATA = {
     'Geceleri ancak ışığın kadar görürsün. Işık kulesi kur.',
     'Kışlanın askerleri düşmanı tutar, arkadaki kuleler vurur.',
     'Defterde bir düşmana dokun, sesini tanı.',
+    'Her kule çevresini uyandırır: kurtlar kaçar, tavşanlar döner.',
   ],
   open: [['zuhre', 'Bizim buralarda bir evin bittiğini söylemek için “ocağı söndü” derler.'],
          ['zuhre', 'Yedi yıl önce bir gecede adanın on iki ateşi birden söndü. O gün bugündür ölüler yerinde durmuyor.'],

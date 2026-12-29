@@ -2,6 +2,7 @@
 import * as T from './lib/three.js';
 import { V, prop, many, Kisi } from './varlik.js';
 import { Efekt } from './efekt.js';
+import { Doga } from './doga.js';
 const D = DATA, E = Engine, U = 20; // 20 oyun birimi = 1 metre
 export const wx = x => (x - 200) / U, wz = y => (y - 320) / U;
 const rng = s => () => ((s = Math.imul(s ^ (s >>> 15), 2246822507) + 0x6d2b79f5 | 0) >>> 0) / 4294967296, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -40,7 +41,7 @@ export class Savas {
     const c = this.sun.shadow; c.mapSize.set(2048, 2048); Object.assign(c.camera, { left: -17, right: 17, top: 21, bottom: -21, near: 1, far: 60 }); c.bias = -0.0008; c.normalBias = 0.04; c.radius = 3;
     s.add(this.hemi, this.sun); s.fog = new T.Fog('#000', 30, 62); s.background = new T.Color();
     this.path = E.path(li).pts; this.fx = new Efekt(s); this.en = new Map(); this.free = {}; this.dead = []; this.tw = []; this.men = new Map(); this.shots = new Map(); this.meteors = []; this.nums = [];
-    this.land(); this.props(); this.spots(); this.people(); this.light();
+    this.doga = new Doga(this); this.land(); this.props(); this.spots(); this.people(); this.light();
   }
   light() { const d = Math.max(-1, this.day), a = HAVA[d < 0 ? 0 : 1], b = HAVA[d < 0 ? 1 : 2], k = d < 0 ? d + 1 : d; this.hemi.color.copy(a.sky).lerp(b.sky, k); this.hemi.groundColor.copy(a.gnd).lerp(b.gnd, k); this.hemi.intensity = a.hi + (b.hi - a.hi) * k; this.sun.color.copy(a.sun).lerp(b.sun, k); this.sun.intensity = a.si + (b.si - a.si) * k; this.s.fog.color.copy(a.fog).lerp(b.fog, k); this.s.background.copy(this.s.fog.color); }
   near(x, y) { let m = 1e9; for (const p of this.path) { const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < m) m = d; } if (y < 0) m = Math.min(m, (this.path[0].x - x) ** 2); return Math.sqrt(m); }
@@ -73,7 +74,7 @@ export class Savas {
     const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
     const g = new T.PlaneGeometry(W / U, H / U, 108, 116).rotateX(-Math.PI / 2), p = g.attributes.position, cx = X0 + W / 2, cy = Y0 + H / 2;
     for (let i = 0; i < p.count; i++) { const x = p.getX(i) * U + cx, y = p.getZ(i) * U + cy; p.setY(i, this.h(x, y)); } g.translate(wx(cx), 0, wz(cy)); g.computeVertexNormals();
-    const m = new T.Mesh(g, new T.MeshLambertMaterial({ map: t })); m.receiveShadow = true; this.s.add(m);
+    const m = new T.Mesh(g, new T.MeshLambertMaterial({ map: t })); m.receiveShadow = true; this.doga.zemin(m); this.s.add(m);
     if (L.river) { const w = this.water = new T.Mesh(new T.PlaneGeometry(56, 4.4, 60, 6).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: '#3fb0c9', flatShading: true, transparent: true, opacity: .9 })); w.position.set(0, -.55, wz(L.river)); this.s.add(w); }
     if (TEMA[L.id].deniz) { const w = this.water = new T.Mesh(new T.PlaneGeometry(110, 110, 50, 50).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: '#2f6fa0', flatShading: true })); w.position.set(0, -.75, 0); this.s.add(w); }
   }
@@ -96,7 +97,7 @@ export class Savas {
       const g = V.geo.kemer ||= new T.CylinderGeometry(1.28, 1.28, .62, 11, 1, false, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), l = [], a = []; for (let d = d0, n = 0; d <= d1; d += 10.5, n++) { const p = E.at(this.li, d), q = E.at(this.li, d + 1), t = Math.atan2(q.y - p.y, q.x - p.x), uc = d === d0 || d + 10.5 > d1; (uc ? a : l).push([wx(p.x), 0, wz(p.y), -t, uc ? 1.14 : .98 + R() * .05, uc ? '#5a4032' : ['#8f869a', '#7f768c', '#9c93a4'][n % 3]]); }
       this.s.add(many('kemer', [...l, ...a], new T.MeshLambertMaterial({ flatShading: true }))); }
     const e = this.L.path.at(-1); for (const [n, dx, dy, s, r] of [['barrel', 38, 8, 2.2], ['barrel', 48, 14, 2.2], ['crate_A_big', 42, 24, 2.2, .4], ['weaponrack', -52, 20, 3, .4]]) add(n, e[0] + (e[0] > 300 ? -dx : dx), e[1] + dy, s, r ?? R() * 6);
-    for (const n in bag) { const m = many(n, bag[n]); this.s.add(m); }
+    this.doga.agaclar(bag); for (const n in bag) { const m = many(n, bag[n]); this.s.add(m); }
     // Alacakaranlıkta uçuşan ateş böcekleri
     const fp = new Float32Array(60 * 3); for (let i = 0; i < 60; i++) fp.set([R() * 24 - 12, .5 + R() * 2.5, R() * 34 - 17], i * 3); const fg = new T.BufferGeometry(); fg.setAttribute('position', new T.BufferAttribute(fp, 3));
     this.fly = new T.Points(fg, new T.PointsMaterial({ map: this.fx.tex, size: .34, color: id === 'liman' ? '#ffffff' : id === 'kul' ? '#ff9a5a' : id === 'gol' || id === 'mezar' ? '#a8f0ff' : '#ffe28a', transparent: true, blending: T.AdditiveBlending, depthWrite: false })); this.s.add(this.fly);
@@ -191,7 +192,7 @@ export class Savas {
   hurt(c, u) { if (u.hurt > 0 && !(c.hw > 0)) c.rec = 1; c.hw = u.hurt || 0; if (u.hurt > 0) c.mat.emissive.set('#ff2a1a').multiplyScalar(u.hurt * 3); else c.mat.emissive.set('#000'); }
   dust(p) { if (Math.random() < this.dt * 13) this.fx.bit(p.x, .12, p.z, Math.random() - .5, .9, Math.random() - .5, this.L.road, 1.1, .4, 1); }
 
-  sync(g, dt) {
+  sync(g, dt) { this.doga.tick(g, dt);
     this.g = g; this.dt = dt; this.t += dt; const t = this.t, fx = this.fx;
     g.towers.forEach((q, i) => {
       const key = q && q.type + q.lvl + q.branch; if ((this.tw[i]?.key || null) !== (key || null)) this.tower(i, q); const w = this.tw[i]; if (!w) { const p = this.pads[i].plus; p.scale.setScalar(1 + Math.sin(t * 4 + i) * .14); return; }
@@ -295,8 +296,8 @@ export class Savas {
       case 'revive': fx.glow(p.x, p.y + 1, p.z, 5, '#ffe28a', .6); break;
     }
   }
-  victory() { this.dayTo = 1; const f = this.fener.position; for (let i = 0; i < 90; i++) this.fx.bit(f.x, 4, f.z, Math.random() * 9 - 4.5, 5 + Math.random() * 6, Math.random() * 9 - 5, ['#ffd23f', '#ff6a4d', '#7fe3ff', '#8fe07c', '#fff'][i % 5], 1.5, 2.4, 6); this.fx.glow(f.x, 4, f.z, 13, '#ffcf6a', 1.2); this.fx.ring(f.x, .4, f.z, 30, '#ffe28a', 1.8); }
+  victory() { this.dayTo = 1; this.doga.zafer = true; const f = this.fener.position; for (let i = 0; i < 90; i++) this.fx.bit(f.x, 4, f.z, Math.random() * 9 - 4.5, 5 + Math.random() * 6, Math.random() * 9 - 5, ['#ffd23f', '#ff6a4d', '#7fe3ff', '#8fe07c', '#fff'][i % 5], 1.5, 2.4, 6); this.fx.glow(f.x, 4, f.z, 13, '#ffcf6a', 1.2); this.fx.ring(f.x, .4, f.z, 30, '#ffe28a', 1.8); }
   guard() { // yenilen büyük düşman konuşmak için yanımıza gelir
     const c = this.guardian = this.enemy({ type: this.L.bekci }), e = this.L.path.at(-1); c.o.scale.setScalar(1.36 / BOY[this.L.bekci]); c.o.position.copy(this.put(e[0] + 2, e[1] + 52)); c.o.rotation.y = .15; c.play('Idle_Combat'); c.mix.update(.3); }
-  dispose() { this.s.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !Object.values(V.geo).includes(o.geometry) && !o.isSkinnedMesh) o.geometry.dispose(); }); this.sun.shadow.map?.dispose(); }
+  dispose() { this.doga.dispose(); this.s.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !Object.values(V.geo).includes(o.geometry) && !o.isSkinnedMesh) o.geometry.dispose(); }); this.sun.shadow.map?.dispose(); }
 }

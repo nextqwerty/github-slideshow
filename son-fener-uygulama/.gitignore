@@ -8,3 +8,4 @@ android/local.properties
 *.keystore
 *.jks
 *.p12
+!android/app/deneme.keystore

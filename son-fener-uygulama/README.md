@@ -4,7 +4,7 @@ Oyunun kendisi `../son-fener` klasöründedir. Bu klasör onu uygulamaya sarar, 
 
 ## Uygulamayı almak
 GitHub'da **Actions > Son Fener uygulama > en üstteki çalışma > Artifacts**:
-- **Android-deneme-APK**: telefona indirip kurulur, hemen denenir.
+- **Android-deneme-APK**: telefona indirip kurulur, hemen denenir. İmzası sabittir (`android/app/deneme.keystore`), yeni sürüm eskisinin üstüne kurulur ve ilerleme silinmez. Mağaza sürümünden ayrı bir uygulama sayılır.
 - **Windows**: zip'i aç, `Son Fener.exe`'ye çift tıkla. İmzasız olduğu için Windows ilk açılışta uyarır: Ek bilgi > Yine de çalıştır.
 - **Android-magaza-AAB**: Google Play'e yüklenen dosya (önce imza gerekir, aşağıda).
 

@@ -269,6 +269,7 @@ cv.addEventListener('pointerdown', e => {
   if (aim) { aim = false; if (E.meteor(g, x, y)) { atti = true; basari(sayac('meteor')); } return; }
   let best = null; sc.pads.forEach((p, i) => { const a = project(p.position), b = project(p.position.clone().setY(g.towers[i] ? 2 : .3)), d = Math.min(Math.hypot(a.x - e.clientX, a.y - e.clientY), Math.hypot(b.x - e.clientX, b.y - e.clientY)); if (d < 27 && (!best || d < best.d)) best = { i, d }; });
   if (best) { sel = best.i; cal('tik'); panel(); return; } if (sel != null) { sel = null; panel(); return; }
+  { const h = sc.doga.dokun(x, y); if (h) { cal(h.dost ? 'altin' : 'agir'); titre(15); } } // hayvana dokununca zıplar, kurt kaçar
   if (E.moveHero(g, x, y)) { if (g.wave) moved = true; sc.target(g.hero.tx, g.hero.ty); }
 });
 addEventListener('resize', resize);
@@ -310,7 +311,7 @@ function overlay(dt) {
 }
 function labels() { for (const b of $('yerler').children) { const y = map.yer[b.dataset.i % 4].p, q = project(new T.Vector3(y[0], 0, y[1] + 1.35)); b.style.transform = `translate(${q.x}px,${q.y}px) translate(-50%,0)`; } }
 
-window.sonFener = { R, ses, save, ekran: (x, y) => { const q = project(new T.Vector3(wx(x), 0, wz(y))); return [q.x, q.y]; }, get g() { return g; } }; // hata ayıklama
+window.sonFener = { R, ses, save, ekran: (x, y) => { const q = project(new T.Vector3(wx(x), 0, wz(y))); return [q.x, q.y]; }, get g() { return g; }, get sc() { return sc; } }; // hata ayıklama
 let prev = 0, slowN = 0, fr = 0;
 function frame(now) {
   requestAnimationFrame(frame); const raw = Math.min(.1, (now - prev) / 1000 || 0), dt = Math.min(.05, raw); prev = now;
