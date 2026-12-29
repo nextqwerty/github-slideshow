@@ -123,7 +123,7 @@ $('kutu').onclick = e => {
   if (a === 'kopya') { const t = $('yedekKod'); t.value = yedek(); t.select(); const ok = v => { const n = $('kutu').querySelector('.not'); if (n) n.textContent = v ? 'Kopyalandı.' : 'Kod seçildi, elle kopyala.'; }; navigator.clipboard?.writeText ? navigator.clipboard.writeText(t.value).then(() => ok(true), () => ok(false)) : ok(false); }
   if (a === 'yukle') { if (yedekYukle($('yedekKod').value)) { ayarla(); goMap(); box('<h2>İlerlemen geldi</h2><button class="ana" data-a="kapat">Tamam</button>'); } else $('kutu').querySelector('.not').textContent = 'Bu kod okunamadı. Tamamını yapıştırdığından emin ol.'; }
   if (a === 'sil') box('<h2>Her şey silinsin mi?</h2><p>Yıldızların, ışığın ve köylerin silinir. Geri alınamaz.</p><button class="yan" data-a="silevet">Evet, sıfırla</button><button class="ana" data-a="ayarlar">Vazgeç</button>');
-  if (a === 'silevet') { sifirla(); goMap(); } if (a === 'ogret') { save.ogrendi = false; save.ogrenTekrar = true; store(); picked = 0; save.mod = 1; closeBox(); start(0); }
+  if (a === 'silevet') { sifirla(); goMap(); } if (a === 'ogret') { save.ogrendi = false; store(); picked = 0; save.mod = 1; closeBox(); start(0); }
   if (a === 'nobetbit') { closeBox(); paused = false; g.over = 'lose'; }
 };
 $('kutu').addEventListener('input', e => { const k = { 'a-muzik': 'muzik', 'a-efekt': 'efekt' }[e.target.id]; if (!k) return; save.ayar[k] = ses[k] = +e.target.value; if (k === 'efekt') cal('altin'); store(); });
@@ -200,6 +200,7 @@ function hud() {
 const el = (x, y) => { const e = $('parmak'); if (x == null) { e.hidden = true; return; } e.hidden = false; e.style.transform = `translate(${x}px,${y}px)`; };
 const elDom = q => { const b = document.querySelector(q)?.getBoundingClientRect(); b?.width ? el(b.left + b.width / 2, b.top + b.height / 2) : el(null); };
 function ogret(any) {
+  if (g.li === 0 && !g.sonsuz && !save.ogrendi && g.cleared > 2) { save.ogrendi = true; store(); }
   if (g.li !== 0 || save.ogrendi || g.sonsuz) { el(null); return ''; } const T = g.towers, kur = T.filter(Boolean).length, yer = i => { const q = project(sc.pads[i].position); el(q.x, q.y); };
   if (kur < 2 && !g.wave) { const tip = kur ? 'okcu' : 'kisla', i = kur ? [4, 3, 5].find(i => !T[i]) : [1, 0, 2].find(i => !T[i]); if (T.some(t => t?.type === tip) || g.gold < 60) return dalgaya(); if (sel == null || T[sel]) { if (i == null) return dalgaya(); yer(i); return kur ? 'Şimdi arkasına bir Okçu kur' : 'Parlayan taşa dokun, ilk kuleni kur'; } elDom(`#kule [data-t=${tip}]`); return ''; }
   if (!g.wave) return dalgaya(); if (sel != null) { const b = g.gold >= (E.options(T[sel] || { lvl: 9, type: 'okcu' })[0]?.cost ?? 1e9) && !T.some(t => t?.lvl); b ? elDom('#kule [data-k=yuk]') : el(null); return ''; }
@@ -207,7 +208,7 @@ function ogret(any) {
   if (!spun && g.hero.n > 1 && !g.cd.kasirga) { elDom('#ykasirga'); return 'Toprak’ın etrafı sarıldı, Kasırga’ya bas!'; }
   if (!T.some(t => t?.lvl)) { const i = T.findIndex(t => t && E.options(t)[0]?.cost <= g.gold); if (i >= 0) { yer(i); return 'Altının yetiyor. Kuleye dokun, rütbesini yükselt'; } }
   else if (!atti && g.enemies.length > 5 && !g.cd.meteor) { elDom('#ymeteor'); return 'Kalabalık geliyor! Meteora bas, sonra düşmana dokun'; }
-  if (g.cleared > 2) { save.ogrendi = true; store(); } el(null); return '';
+  el(null); return '';
 }
 const dalgaya = () => { if (sel != null) { el(null); return ''; } elDom('#cagir'); return 'Hazırsın. Dalgayı başlat'; };
 let atti = false, temiz = 0;

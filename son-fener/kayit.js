@@ -6,7 +6,7 @@ let ham = null; try { ham = localStorage.getItem(KEY); } catch { }
 if (cap?.Preferences) try { const v = (await cap.Preferences.get({ key: KEY })).value; if (!ham && v) ham = v; } catch { } // iOS yer açmak için localStorage'ı silebilir, uygulamada ikinci kopya durur
 function hazirla(o) {
   const s = { ...fresh(), ...o }; while (s.stars.length < D.levels.length) s.stars.push(0); // yeni bölge eklenince eski kayıt sürer
-  s.ayar = { ...AYAR, ...(o?.ses === false ? { muzik: 0, efekt: 0 } : {}), ...s.ayar }; delete s.ses; if (!s.say.zafer && s.stars.some(Boolean)) s.say.zafer = s.stars.filter(Boolean).length; return s;
+  s.ayar = { ...AYAR, ...(o?.ses === false ? { muzik: 0, efekt: 0 } : {}), ...s.ayar }; delete s.ses; s.ogrendi ??= s.stars.some(Boolean); if (!s.say.zafer && s.stars.some(Boolean)) s.say.zafer = s.stars.filter(Boolean).length; return s;
 }
 export let save; try { save = hazirla(JSON.parse(ham || '{}')); } catch { save = hazirla({}); }
 export const store = () => { const v = JSON.stringify(save); try { localStorage.setItem(KEY, v); } catch { } cap?.Preferences?.set({ key: KEY, value: v }).catch(() => { }); };
