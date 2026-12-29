@@ -14,7 +14,7 @@ Yedi yıl önce bir gecede adanın on iki ateşi birden söndü. O günden beri 
 
 Son fenerci Zühre ve nereden geldiğini hatırlamayan Toprak'la adayı bölge bölge geri al. Silinen adları bul, ateşleri kimin neden söndürdüğünü öğren. Kulelerini doğru hatta kur, yan yana kuleleri birleştir, her dalgada yeni bir güç seç. Yaktığın her fenerle halk köyüne geri döner.
 
-• Üç perde, on iki bölge: sazlıklar, değirmenler, maden tünelleri, kül ovaları ve daha fazlası
+• Beş perde, yirmi bölge: mercan koyları, çöl, ışıldayan orman, gemi mezarlığı, yanardağ, lale bahçesi ve daha fazlası
 • Kurduğun her kule çevresini canlandırır: ağaçlar çiçek açar, kurtlar kaçar, tavşanlar döner
 • İki sonu olan bir hikâye: son kararı sen verirsin
 • Her birinin sesi ve huyu ayrı yirmiden fazla düşman

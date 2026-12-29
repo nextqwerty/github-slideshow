@@ -9,11 +9,12 @@ const ORTAK = `uniform vec4 uKay[${NK}]; uniform float uT;
 float can(vec2 p){ float m = 0.; p += sin(p.yx * 1.35 + vec2(0., 1.7)) * .3 + sin(p.yx * 3.1) * .1; for (int i = 0; i < ${NK}; i++) { vec4 k = uKay[i]; if (k.z > .01) m = max(m, 1. - smoothstep(k.z * .68, k.z, distance(p, k.xy))); } return m; }
 `;
 // Bölgenin canlanınca aldığı renkler: [çimen, çiçekler, taze yaprak]
-const BAHAR = { liman: [null, ['#ffffff', '#9fd8ff', '#c9b8ff'], '#f4fbff'], sazlik: ['#86bd62', ['#ffe066', '#ffffff', '#c58aff'], '#c4e89a'], ocak: ['#7fb070', ['#8fd8ff', '#ffffff', '#b99aff'], '#b8e0a0'], gol: ['#7fc08a', ['#ffffff', '#8fc4ff', '#ffb0d8'], '#c8f0d0'], kul: ['#8fb45e', ['#ff8a4a', '#ffd23f', '#ff5f6a'], '#c8e890'], mezar: ['#86b07a', ['#ffffff', '#d8b8ff', '#ffe28a'], '#c0e0a8'], kapi: ['#84ac72', ['#ff6f8a', '#ffd23f', '#e0b0ff'], '#bfe0a0'], burun: ['#78a87a', ['#ffffff', '#ffc4dc', '#ffe28a'], '#c0e4c8'], degirmen: ['#a8c850', ['#ff5a4a', '#ffffff', '#5a9aff'], '#e8f090'], kopru: ['#8cc05a', ['#ff8a5a', '#ffffff', '#ffd23f'], '#e0e890'], orman: ['#6fbf6a', ['#ff9ad0', '#ffffff', '#ffe066'], '#b8f0c0'], kulkoy: ['#8fd052', ['#ff6f91', '#ffffff', '#ffd23f'], '#e4ffb8'] };
+const BAHAR = { liman: [null, ['#ffffff', '#9fd8ff', '#c9b8ff'], '#f4fbff'], sazlik: ['#86bd62', ['#ffe066', '#ffffff', '#c58aff'], '#c4e89a'], ocak: ['#7fb070', ['#8fd8ff', '#ffffff', '#b99aff'], '#b8e0a0'], gol: ['#7fc08a', ['#ffffff', '#8fc4ff', '#ffb0d8'], '#c8f0d0'], kul: ['#8fb45e', ['#ff8a4a', '#ffd23f', '#ff5f6a'], '#c8e890'], mezar: ['#86b07a', ['#ffffff', '#d8b8ff', '#ffe28a'], '#c0e0a8'], kapi: ['#84ac72', ['#ff6f8a', '#ffd23f', '#e0b0ff'], '#bfe0a0'], burun: ['#78a87a', ['#ffffff', '#ffc4dc', '#ffe28a'], '#c0e4c8'], mercan: ['#b4d870', ['#ff7a9a', '#ffffff', '#ffb040'], '#d8f0a0'], kum: ['#b8cc5a', ['#ff6a5a', '#ffd23f', '#ffffff'], '#e0e890'], isildak: ['#4fb898', ['#7ff4e0', '#ff9ae0', '#c8b0ff'], '#a0f0d8'], gemilik: ['#88c890', ['#ffffff', '#8fd8ff', '#ffe28a'], '#c8f0d0'], yanar: ['#86a858', ['#ff7a3a', '#ffd23f', '#ff5a6a'], '#d0e080'], lale: ['#86d45a', ['#ff4a5a', '#ffd23f', '#ff8ac0'], '#ffd0e0'], kristal: ['#6aa8b8', ['#c49aff', '#7fe8ff', '#ff9ae0'], '#b8d8ff'], gokkule: ['#a8d890', ['#ffffff', '#ffc4e0', '#ffe28a'], '#ffe0ec'], degirmen: ['#a8c850', ['#ff5a4a', '#ffffff', '#5a9aff'], '#e8f090'], kopru: ['#8cc05a', ['#ff8a5a', '#ffffff', '#ffd23f'], '#e0e890'], orman: ['#6fbf6a', ['#ff9ad0', '#ffffff', '#ffe066'], '#b8f0c0'], kulkoy: ['#8fd052', ['#ff6f91', '#ffffff', '#ffd23f'], '#e4ffb8'] };
 
 // Küçük parçalardan model: [biçim, boy, yer, renk, {rx, rz, bacak|bas|kanat, isik}]
 const S1 = new T.IcosahedronGeometry(1, 1), KU = new T.BoxGeometry(1, 1, 1), KN = new T.ConeGeometry(1, 1, 5, 1, true), SL = new T.CylinderGeometry(.7, 1, 1, 5, 1, true), S0 = new T.IcosahedronGeometry(1, 0), S8 = new T.OctahedronGeometry(1), C3 = new T.ConeGeometry(1, 1, 3, 1, true), D3 = new T.CylinderGeometry(.7, 1, 1, 3, 1, true); // büyük parçalar ince, küçükler az yüzlü
-function yap(parca) {
+export const SEK = { S1, KU, KN, SL, S0, S8, C3, D3 };
+export function yap(parca) {
   const c = new T.Color(); return T.mergeGeometries(parca.map(([g, b, y, renk, o = {}]) => {
     const q = (g.index ? g.toNonIndexed() : g.clone()); q.deleteAttribute('uv'); q.scale(...b); if (o.rx) q.rotateX(o.rx); if (o.rz) q.rotateZ(o.rz); if (o.ry) q.rotateY(o.ry); q.translate(...y);
     const n = q.attributes.position.count, C = new Float32Array(n * 3), A = new Float32Array(n * 4), I = new Float32Array(n), t = o.bacak ? [1, o.bacak[0], o.bacak[1], o.bacak[2]] : o.bas ? [2, 1, o.bas[0], o.bas[1]] : o.kanat ? [3, o.kanat, 0, 0] : [0, 0, 0, 0]; c.set(renk);
@@ -44,12 +45,12 @@ const BITKI = {
 // Yola inen kurt. Öteki düşmanlarla aynı arayüz: play, live, face. Yenilince ölmez, karanlıktan kurtulup ormana kaçar
 const BOS = { uKay: { value: Array.from({ length: NK }, () => new T.Vector4()) }, uT: { value: 0 } };
 export class Kurt {
-  constructor(boy = 1) {
-    V.geo.h_kurt ||= yap(MODEL.kurt()); this.o = new T.Group(); this.body = new T.Group(); this.o.add(this.body); const g = V.geo.h_kurt.clone(); this.yur = new T.InstancedBufferAttribute(new Float32Array(3), 3); g.setAttribute('aYur', this.yur);
+  constructor(boy = 1, tur = 'kurt') {
+    this.tur = tur; V.geo['h_' + tur] ||= yap((MODEL[tur] || EK[tur])()); this.o = new T.Group(); this.body = new T.Group(); this.o.add(this.body); const g = V.geo['h_' + tur].clone(); this.yur = new T.InstancedBufferAttribute(new Float32Array(3), 3); g.setAttribute('aYur', this.yur);
     this.mat = Doga.prototype.yama.call({ u: BOS }, new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }), 'hayvan'); const m = new T.InstancedMesh(g, this.mat, 1); m.setMatrixAt(0, new T.Matrix4()); m.castShadow = true; m.frustumCulled = false; this.body.add(m); this.mesh = { material: this.mat }; this.boy = boy; this.act = {};
     this.mix = { update: dt => this.kare(dt), stopAllAction: () => { this.st = ''; } }; this.basla();
   }
-  basla() { this.st = 'Idle'; this.ph = Math.random() * 6; this.kos = 0; this.amp = 0; this.bas = 0; this.body.position.set(0, 0, 0); this.body.rotation.set(0, 0, 0); this.body.scale.setScalar(this.boy); }
+  basla() { this.st = 'Idle'; this.adim = this.lun = this.rec = 0; this.ph = Math.random() * 6; this.kos = 0; this.amp = 0; this.bas = 0; this.body.position.set(0, 0, 0); this.body.rotation.set(0, 0, 0); this.body.scale.setScalar(this.boy); }
   play(n) { if (n.startsWith('Death') && !this.st.startsWith('Death')) { this.kos = 0; this.yon = this.o.position.x < 0 ? -1 : 1; } this.st = n; }
   live(dt, step = 0) { this.adim = step; this.lun = Math.max(0, (this.lun || 0) - dt * 4); this.rec = Math.max(0, (this.rec || 0) - dt * 4.5); }
   kare(dt) {
@@ -57,8 +58,9 @@ export class Kurt {
     if (kac) { this.kos += dt; this.o.rotation.y = this.yon * 1.45; this.o.rotation.x = 0; this.body.position.set(0, Math.abs(Math.sin(this.ph * .5)) * .25, this.kos * 5.2); this.body.scale.setScalar(this.boy * Math.max(.001, Math.min(1, 1.9 - this.kos * 1.5))); this.mat.color.lerp(KURTAK, Math.min(1, dt * 5)); } else { this.body.position.set(0, (v ? Math.abs(Math.sin(this.ph * .5)) * .14 : 0), l * .7 - this.rec * .25); this.body.rotation.x = -l * .2; }
     this.yur.setXYZ(0, this.ph, this.amp, this.bas); this.yur.needsUpdate = true;
   }
-  face(dx, dz, dt = 1) { if (!dx && !dz) return; let d = (Math.atan2(dx, dz) - this.o.rotation.y) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; this.o.rotation.y += d * Math.min(1, dt * 12); }
+  face(dx, dz, dt = 1) { if (!dx && !dz) return; let d = (Math.atan2(dx, dz) + (this.tur === 'yengec' ? 1.15 : 0) - this.o.rotation.y) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; this.o.rotation.y += d * Math.min(1, dt * 12); }
 }
+export const EK = {}; // diyar.js yengeci buraya yazar
 const KURTAK = new T.Color('#c8d8ff');
 export function hayvanModel(tur, renk) { V.geo['p_' + tur] ||= yap(MODEL[tur]()); const g = V.geo['p_' + tur], m = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, color: renk, side: tur === 'kelebek' ? T.DoubleSide : T.FrontSide })); return m; } // defterdeki resimler için duran model
 
@@ -80,8 +82,8 @@ export class Doga {
         hayvan: `vIs = aIs; { float a = aUz.x > 1.5 ? aYur.z : aUz.x > .5 ? sin(aYur.x) * aYur.y * aUz.y : 0.; if (aUz.x > 2.5) { float w = sin(aYur.x) * aYur.y; transformed.y += abs(position.x) * w; } else if (aUz.x > .5) { float c = cos(a), q = sin(a); vec2 d = position.yz - aUz.zw; transformed.yz = aUz.zw + vec2(d.x * c - d.y * q, d.x * q + d.y * c); } }`,
         kelebek: yer + 'transformed *= cc; if (aUz.x > 2.5) transformed.y += abs(position.x) * sin(uT * 17. + hh * 40.) * 1.1; { float a = uT * (.5 + hh * .5) + hh * 30., b = a + 1.57; transformed.xz = vec2(transformed.x * cos(b) + transformed.z * sin(b), -transformed.x * sin(b) + transformed.z * cos(b)); transformed += vec3(sin(a) * (.7 + hh), 1. + sin(uT * 2.3 + hh * 20.) * .3, cos(a) * (.6 + hh)); }',
       }[tur]); s.vertexShader = v;
-      if (tur === 'zemin') { s.uniforms.uTaze = { value: new T.Color(this.bahar[0] || '#ffffff') }; s.uniforms.uTk = { value: this.bahar[0] ? .72 : 0 }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCan; varying float vYol; uniform vec3 uTaze; uniform float uTk;').replace('#include <map_fragment>', `#include <map_fragment>
-        { vec3 r = diffuseColor.rgb; float g = dot(r, vec3(.3, .59, .11)), y = clamp(vYol, 0., 1.); vec3 olu = mix(mix(r, vec3(g) * vec3(.62, .58, .92), .86) * .8, r * .9, y * .75), dir = mix(r, uTaze * (.45 + g * 1.75), uTk * (1. - y)); diffuseColor.rgb = mix(olu, dir, vCan); float kenar = smoothstep(.02, .3, vCan) * smoothstep(.75, .4, vCan) * (1. - y); diffuseColor.rgb += vec3(.10, .12, .02) * kenar; }`); }
+      if (tur === 'zemin') { s.uniforms.uTaze = { value: new T.Color(this.bahar[0] || '#ffffff') }; s.uniforms.uOlu = { value: new T.Color(this.olu || '#9e94eb') }; s.uniforms.uTk = { value: this.bahar[0] ? .72 : 0 }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCan; varying float vYol; uniform vec3 uTaze, uOlu; uniform float uTk;').replace('#include <map_fragment>', `#include <map_fragment>
+        { vec3 r = diffuseColor.rgb; float g = dot(r, vec3(.3, .59, .11)), y = clamp(vYol, 0., 1.); vec3 olu = mix(mix(r, uOlu * (g * 1.05 + .04), .7) * .78, r * .92, y * .8), dir = mix(r, uTaze * (.45 + g * 1.75), uTk * (1. - y)); diffuseColor.rgb = mix(olu, dir, vCan); float kenar = smoothstep(.02, .3, vCan) * smoothstep(.75, .4, vCan) * (1. - y); diffuseColor.rgb += vec3(.10, .12, .02) * kenar; }`); }
       if (tur === 'hayvan') s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vIs;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor * vIs * 1.6;'); };
     m.customProgramCacheKey = () => 'doga-' + tur; return m;
   }
@@ -112,7 +114,7 @@ export class Doga {
     this.hayvanlar(R, dolu);
   }
   hayvanlar(R, dolu) {
-    const sc = this.sc, ev = [], kis = this.L.id === 'liman', deniz = this.L.id === 'burun'; // yuvalar
+    const sc = this.sc, ev = [], kis = this.L.id === 'liman', deniz = ['burun', 'mercan', 'gemilik', 'gokkule', 'liman'].includes(this.L.id); // yuvalar
     for (let i = 0; i < 2500 && ev.length < 13; i++) { const x = 6 + R() * 388, y = 60 + R() * 540, m = i < 700 ? 42 : 31; if (sc.safe(x, y) < m || (i % 3 && !this.L.spots.some(q => Math.hypot(q[0] - x, q[1] - y) < 88)) || (this.L.river && Math.abs(y - this.L.river) < 44) || ev.some(q => Math.hypot(q[0] - x, q[1] - y) < (i < 1400 ? 74 : 52)) || dolu.some(q => Math.hypot(q[0] - x, q[1] - y) < 13)) continue; ev.push([x, y, sc.safe(x, y)]); }
     const H = this.hay = []; ev.sort((a, b) => b[2] - a[2]); const kur = (tur, dost, [x, y], renk, s) => H.push({ tur, dost, x, y, ex: x, ey: y, tx: x, ty: y, b: 0, s, renk, ph: R() * 6, amp: 0, bas: 0, don: R() * 6, bek: R() * 3, zip: 0, h: R() });
     ev.forEach((q, i) => { const gey = i < 2 && !deniz; kur(gey ? 'geyik' : 'tavsan', 1, q, gey ? (kis ? '#e8eef8' : '#ffffff') : kis ? '#ffffff' : ['#fff4e4', '#d8b48a', '#c8c4d0'][i % 3], gey ? .92 : 1.05); if (!gey && i % 2) kur('tavsan', 1, [q[0] + 13, q[1] + 7], kis ? '#f0f6ff' : '#f0d8b8', .8); if (i === 2) kur('ayi', 0, q, kis ? '#ffffff' : '#d8c8d8', .92); else if (i < 6) kur('kurt', 0, q, '#ffffff', .98); });

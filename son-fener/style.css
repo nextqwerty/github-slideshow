@@ -177,3 +177,5 @@ button.dalga{background:none;border:0;padding:0;min-height:44px;display:grid;jus
 .tanit .yok img{filter:grayscale(1) contrast(.35) brightness(.75)}.tanit .yok{opacity:.7}#kutu .ana small{display:block;font-size:14px;line-height:1.1;font-weight:700}
 @media(max-height:680px){.gunun small{display:none}.gunun{min-height:44px}}
 @media(max-width:380px){.dalga>span small{display:none}#canlan{width:100%}#canlan svg{width:14px;height:14px}#savas .ust{gap:5px}#savas .ust .para{padding-left:7px;padding-right:9px;gap:4px;font-size:19px}}
+#perdeler button{flex:0 0 46px}#perdeler button.sec{flex:1 1 auto}#duyuru .sir{font-size:clamp(17px,4.6vw,24px);max-width:86vw;text-wrap:balance}
+#savas::before{content:'';position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 1.2s;background:linear-gradient(100deg,rgba(214,150,72,.62),rgba(236,186,110,.3) 45%,rgba(206,140,66,.55))}#savas.firtina::before{opacity:1}

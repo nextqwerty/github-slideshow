@@ -1,6 +1,6 @@
 // Kayıt, ayarlar, günlük görevler, başarılar ve telefon uygulaması köprüsü. Ekrana dokunmaz.
 const D = DATA, KEY = 'son-fener-1', cap = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins : null;
-const fresh = () => ({ isik: 0, stars: D.levels.map(() => 0), up: {}, seen3d: {}, at: Date.now(), say: {}, gun: null, hediye: { n: 0, d: '' }, basari: {}, rekor: {}, son: '', mod: 1, nisan: {}, dost: {}, gunun: { d: '', puan: 0, odendi: 0, enIyi: 0 }, alev: 'kor', yenik: {}, ayar: {} });
+const fresh = () => ({ isik: 0, stars: D.levels.map(() => 0), up: {}, seen3d: {}, at: Date.now(), say: {}, gun: null, hediye: { n: 0, d: '' }, basari: {}, rekor: {}, son: '', mod: 1, nisan: {}, dost: {}, sir: {}, gunun: { d: '', puan: 0, odendi: 0, enIyi: 0 }, alev: 'kor', yenik: {}, ayar: {} });
 const AYAR = { muzik: .7, efekt: .85, titre: true, sars: true, buyuk: false, kalite: 'oto' };
 let ham = null; try { ham = localStorage.getItem(KEY); } catch { }
 if (cap?.Preferences) try { const v = (await cap.Preferences.get({ key: KEY })).value; if (!ham && v) ham = v; } catch { } // iOS yer açmak için localStorage'ı silebilir, uygulamada ikinci kopya durur
@@ -54,6 +54,6 @@ export function yedekYukle(k) {
     const t = {}; for (const k of Object.keys(fresh())) if (k in o && typeof o[k] === typeof fresh()[k]) t[k] = o[k]; t.stars = o.stars.slice(0, D.levels.length); t.up = Object.fromEntries(Object.entries(D.upgrades).map(([k, u]) => [k, Math.min(u.max, Math.max(0, Math.floor(+o.up?.[k] || 0)))]));
     for (const k of ['kesif', 'tanidik']) if (o[k] && typeof o[k] === 'object') t[k] = Object.fromEntries(Object.keys(o[k]).filter(i => i in (k === 'kesif' ? D.combos : D.enemies)).map(i => [i, true]));
     { const metin = (v, d) => typeof v === 'string' ? v : d, n = v => sayi(v) ? v : 0, G = o.gunun || {}; t.nisan = Object.fromEntries(D.levels.map(L => [L.id, Array.isArray(o.nisan?.[L.id]) ? [...new Set(o.nisan[L.id])].filter(k => k === 'hayat' || D.bolgeNisan[L.id].includes(k)) : []]).filter(q => q[1].length));
-      t.dost = Object.fromEntries(D.levels.filter(L => o.dost?.[L.id]).map(L => [L.id, true])); t.yenik = {}; t.gunun = { d: /^\d{4}-\d\d-\d\d$/.test(G.d) ? G.d : '', puan: n(G.puan), odendi: n(G.odendi), enIyi: n(G.enIyi) }; t.alev = D.alevler.find(a => a.id === metin(o.alev, 'kor'))?.id || 'kor'; }
+      t.dost = Object.fromEntries(D.levels.filter(L => o.dost?.[L.id]).map(L => [L.id, true])); t.sir = Object.fromEntries(Object.keys(D.sirlar).filter(k => o.sir?.[k]).map(k => [k, true])); t.yenik = {}; t.gunun = { d: /^\d{4}-\d\d-\d\d$/.test(G.d) ? G.d : '', puan: n(G.puan), odendi: n(G.odendi), enIyi: n(G.enIyi) }; t.alev = D.alevler.find(a => a.id === metin(o.alev, 'kor'))?.id || 'kor'; }
     t.gece = !!o.gece; t.ogrendi = !!o.ogrendi; t.gun = null; if (!(t.son in D.karar)) t.son = ''; t.ayar = save.ayar; const y = hazirla(t); for (const k in save) delete save[k]; Object.assign(save, y); store(); return true; } catch { return false; }
 }
