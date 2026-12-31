@@ -1,0 +1,24 @@
+// Canlanma, kurtlar, nişanlar ve günün nöbeti: node test/hayat.mjs
+import { createRequire } from 'module'; const q = createRequire(import.meta.url); globalThis.DATA = q('../data.js'); const D = DATA, E = globalThis.Engine = q('../engine.js'), A = q('assert');
+const depo = {}; globalThis.localStorage = { getItem: k => depo[k] ?? null, setItem: (k, v) => depo[k] = v, removeItem: k => delete depo[k] }; globalThis.window = {}; const K = await import('../kayit.js');
+const kur = (li, n, lvl = 1) => { const g = E.create(li, {}, 3); g.gold = 1e6; for (let i = 0; i < n; i++) { E.build(g, i, 'okcu'); for (let l = 0; l < lvl; l++) E.upgrade(g, i, 0); } return g; };
+// Her bölge bütünüyle canlandırılabilir, ödül bir kez gelir, tam canlı bölgeye kurt inmez
+D.levels.forEach((L, li) => { const g = kur(li, L.spots.length); A.equal(E.hayat(g), 1, L.id); const h = g.ev.filter(e => e.k === 'hayat'); A.deepEqual(h.map(e => e.n), D.hayat.odul.map(o => o[1]), L.id); A(h.at(-1).tam); E.sell(g, 0); g.ev.length = 0; E.build(g, 0, 'okcu'); A(!g.ev.some(e => e.k === 'hayat')); for (let w = 0; w < 14; w++) { g.wave = w; A.equal(E.kurtlar(g), null); } });
+// Boş bölgede gece kurt gelir, canlanmamış yerden çıkar, canlandıkça azalır
+D.levels.forEach((L, li) => { let n = 0; for (const kule of [0, 3]) { const g = kur(li, kule); for (let w = 0; w < L.waves.length; w++) { g.wave = w; const k = E.kurtlar(g); if (!k) continue; A(E.night(g, w)); const p = E.at(li, k[4] * E.path(li).len); A(!E.canli(g, p.x, p.y), L.id); if (!kule) n++; else { const b = E.create(li); b.wave = w; A(k[1] < E.kurtlar(b)[1]); } } } A(n > 0, L.id + ' kurt yok'); });
+{ const g = E.create(0); g.wave = 2; A.equal(E.kurtlar(g), null); } // ilk bölgenin öğretici dalgaları kurtsuz
+{ const g = kur(1, 3); g.wave = g.cleared = 5; const v = E.wave(g), n = v.list.find(l => l[0] === 'kurt')[1]; E.callWave(g); A.equal(g.queue.filter(q => q.type === 'kurt').length, n); A.deepEqual(E.wave(kur(1, 3)), E.wave(kur(1, 3))); }
+// Nişanlar: her bölgede üç ayrı tane
+for (const L of D.levels) { const l = ['hayat', ...D.bolgeNisan[L.id]]; A.equal(new Set(l).size, 3); for (const k of l) { A(D.nisanlar[k]); A.equal(typeof E.nisan(E.create(0), k), 'boolean'); } A.equal(D.dostlar[L.id].length, 4); }
+{ const g = kur(0, 8); A(!E.nisan(g, 'azkule')); A(E.nisan(kur(0, 7), 'azkule')); A(E.nisan(g, 'goksuz')); E.meteor(g, 100, 100); A(!E.nisan(g, 'goksuz')); A(E.nisan(g, 'dimdik')); g.wave = 1; g.hero.hp = .01; g.queue.push({ type: 'dev', at: 0, w: 0, from: .5, hp: 9 }); for (let i = 0; i < 3000 && !g.iz.dus; i++) { E.step(g, 1 / 30); g.ev.length = 0; } A.equal(g.iz.dus, 1); A(!E.nisan(g, 'dimdik')); }
+// Geri dönülen savaş en çok bir yıldız verir
+{ const g = kur(0, 9, 3); g.geri = true; g.wave = g.cleared = 9; E.callWave(g); g.queue.length = 0; E.step(g, .1); A.equal(g.over, 'win'); A.equal(g.stars, 1); }
+// Günün nöbeti: aynı gün aynı, günler farklı, her değişiklik ortaya çıkar, her biri biter
+{ const say = {}, bolge = new Set(), hepsi = new Set(); for (let i = 0; i < 400; i++) { const d = K.bugun(new Date(2027, 0, 1 + i)), n = K.gununNobeti(d); A.deepEqual(n, K.gununNobeti(d)); A(n.li < D.gunun.bolge && n.gun.length === 3 && new Set(n.gun).size === 3 && n.gun[0] in D.gunun.iyi && n.gun[1] in D.gunun.kotu && n.gun[2] in D.gunun.kotu); A(!(n.gun.includes('gece') && D.levels[n.li].hep)); n.gun.forEach(k => say[k] = (say[k] || 0) + 1); bolge.add(n.li); hepsi.add(JSON.stringify([n.li, n.gun])); }
+  A.equal(Object.keys(say).length, 11); A(Object.values(say).every(v => v > 40), JSON.stringify(say)); A.equal(bolge.size, D.gunun.bolge); A(hepsi.size > 200); }
+{ const g = E.create(2, {}, 5, { sonsuz: true, gun: ['bereket', 'suru', 'cam'] }); A.equal(E.total(g), 12); A.equal(g.lives, 8); }
+{ const a = K.gununBitti('2027-01-01', 900), b = K.gununBitti('2027-01-01', 500), c = K.gununBitti('2027-01-01', 1800), d = K.gununBitti('2027-01-02', 900); A.equal(a.isik, 20); A.equal(b.isik, 0); A.equal(c.isik, 20); A(c.enIyi && !a.enIyi); A.equal(d.isik, 20); A.equal(K.save.gunun.enIyi, 1800); }
+// Yedek: yeni alanlar taşınır, bozuk değerler atılır
+{ K.save.nisan = { kulkoy: ['hayat', 'omuz', 'uydurma'], yok: ['hayat'] }; K.save.dost = { kulkoy: true, yok: true }; K.save.alev = 'gok'; const y = K.yedek(); K.save.nisan = {}; K.save.alev = 'kor'; A(K.yedekYukle(y)); A.deepEqual(K.save.nisan, { kulkoy: ['hayat', 'omuz'] }); A.deepEqual(K.save.dost, { kulkoy: true }); A.equal(K.save.alev, 'gok'); A.equal(K.save.gunun.enIyi, 1800);
+  const kotu = 'SF1.' + btoa(unescape(encodeURIComponent(JSON.stringify({ isik: 5, stars: [1], alev: '<b>', nisan: 'x', gunun: { d: '<i>', puan: '9<' } })))); A(K.yedekYukle(kotu)); A.equal(K.save.alev, 'kor'); A.deepEqual(K.save.nisan, {}); A.deepEqual(K.save.gunun, { d: '', puan: 0, odendi: 0, enIyi: 0 }); }
+console.log('canlanma, kurtlar, nişanlar ve günün nöbeti tamam');

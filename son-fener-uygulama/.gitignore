@@ -1,0 +1,11 @@
+node_modules/
+www/
+dist/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.keystore
+*.jks
+*.p12
+!android/app/deneme.keystore
